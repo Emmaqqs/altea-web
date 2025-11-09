@@ -1,0 +1,139 @@
+// Tipos base
+export interface BaseEvent {
+  id: string;
+  position: [number, number]; // [lat, lng]
+  title: string;
+  description: string;
+  timestamp: string; // ISO string
+  status: 'active' | 'resolved' | 'pending';
+  reportedBy?: string;
+  contactInfo?: string;
+}
+
+// Tipos específicos para alertas de sensores
+export interface SensorAlert extends BaseEvent {
+  type: 'alert';
+  sensorId: string;
+  sensorType: 'flood' | 'earthquake' | 'fire' | 'air_quality';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  currentReading: number;
+  threshold: number;
+  unit: string;
+  automaticAlert: boolean;
+}
+
+// Tipos para reportes ciudadanos
+export interface CitizenReport extends BaseEvent {
+  type: 'report';
+  category: 'infrastructure' | 'environment' | 'security' | 'public_services' | 'other';
+  subcategory: string; // 'fallen_tree', 'pothole', 'water_leak', etc.
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  images?: string[]; // URLs de imágenes
+  verificationCount: number;
+  governmentResponse?: {
+    assignedTo: string;
+    estimatedResolution: string;
+    currentStatus: string;
+  };
+}
+
+// Tipos para ayuda vecinal
+export interface NeighborHelp extends BaseEvent {
+  type: 'help';
+  helpType: 'offer' | 'request';
+  category: 'transport' | 'supplies' | 'services' | 'shelter' | 'medical' | 'other';
+  details: {
+    capacity?: number; // Para ofertas de transporte
+    items?: string[]; // Para suministros
+    availability?: string; // Horarios disponibles
+    requirements?: string[]; // Lo que se necesita
+  };
+  urgency: 'low' | 'medium' | 'high' | 'emergency';
+  fulfilled: boolean;
+  responses?: {
+    userId: string;
+    message: string;
+    timestamp: string;
+  }[];
+}
+
+// Union type para todos los eventos del mapa
+export type MapEvent = SensorAlert | CitizenReport | NeighborHelp;
+
+// Tipos para estadísticas del dashboard
+export interface DashboardStats {
+  totalEvents: number;
+  activeAlerts: number;
+  resolvedToday: number;
+  activeHelp: number;
+  sensorsOnline: number;
+  responseTime: number; // en minutos
+  communityParticipation: number; // porcentaje
+}
+
+// Tipos para configuración de sensores
+export interface SensorConfig {
+  id: string;
+  name: string;
+  type: SensorAlert['sensorType'];
+  position: [number, number];
+  isOnline: boolean;
+  lastReading: {
+    value: number;
+    unit: string;
+    timestamp: string;
+  };
+  thresholds: {
+    low: number;
+    medium: number;
+    high: number;
+    critical: number;
+  };
+  batteryLevel: number;
+  signalStrength: number;
+}
+
+// Tipos para respuestas de API
+export interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+  error?: string;
+  timestamp: string;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    hasMore: boolean;
+  };
+}
+
+// Tipos para filtros de búsqueda
+export interface MapFilters {
+  types: MapEvent['type'][];
+  status: BaseEvent['status'][];
+  dateRange: {
+    from: string;
+    to: string;
+  };
+  severity?: SensorAlert['severity'][];
+  category?: CitizenReport['category'][];
+  helpType?: NeighborHelp['helpType'][];
+  area?: {
+    center: [number, number];
+    radius: number; // en kilómetros
+  };
+}
+
+// Tipos para notificaciones en tiempo real
+export interface RealtimeNotification {
+  id: string;
+  type: 'new_alert' | 'status_update' | 'help_fulfilled' | 'government_response';
+  eventId: string;
+  title: string;
+  message: string;
+  timestamp: string;
+  priority: 'low' | 'medium' | 'high';
+  read: boolean;
+  actionUrl?: string;
+}

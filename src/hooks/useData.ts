@@ -1,0 +1,276 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { 
+  MapEvent, 
+  DashboardStats, 
+  SensorConfig, 
+  SensorAlert,
+  CitizenReport,
+  NeighborHelp,
+  MapFilters 
+} from '@/types';
+import { alteaApi } from '@/services/api';
+
+// Hook genérico para manejo de datos async
+function useAsyncData<T>(
+  fetchFunction: () => Promise<{ success: boolean; data: T; error?: string }>,
+  dependencies: any[] = []
+) {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastFetch, setLastFetch] = useState<Date | null>(null);
+  
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await fetchFunction();
+      if (response.success) {
+        setData(response.data);
+        setLastFetch(new Date());
+      } else {
+        setError(response.error || 'Error desconocido');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error de conexión');
+    } finally {
+      setLoading(false);
+    }
+  }, dependencies);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const refetch = useCallback(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return { data, loading, error, lastFetch, refetch };
+}
+
+// Hook para eventos del mapa
+export function useMapEvents(filters?: MapFilters) {
+  const [refreshInterval, setRefreshInterval] = useState<number | null>(30000); // 30 segundos
+  const intervalRef = useRef<NodeJS.Timeout>();
+
+  const fetchMapEvents = useCallback(
+    () => alteaApi.getMapEvents(filters),
+    [filters]
+  );
+
+  const { data, loading, error, lastFetch, refetch } = useAsyncData<MapEvent[]>(
+    fetchMapEvents,
+    [filters]
+  );
+
+  // Auto-refresh para datos en tiempo real
+  useEffect(() => {
+    if (refreshInterval && !loading) {
+      intervalRef.current = setInterval(() => {
+        refetch();
+      }, refreshInterval);
+
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+        }
+      };
+    }
+  }, [refreshInterval, loading, refetch]);
+
+  const updateRefreshInterval = useCallback((ms: number | null) => {
+    setRefreshInterval(ms);
+  }, []);
+
+  // Filtrar eventos por tipo
+  const alerts = data?.filter((event): event is SensorAlert => event.type === 'alert') || [];
+  const reports = data?.filter((event): event is CitizenReport => event.type === 'report') || [];
+  const helpOffers = data?.filter((event): event is NeighborHelp => 
+    event.type === 'help' && event.helpType === 'offer'
+  ) || [];
+  const helpRequests = data?.filter((event): event is NeighborHelp => 
+    event.type === 'help' && event.helpType === 'request'
+  ) || [];
+
+  return {
+    allEvents: data || [],
+    alerts,
+    reports,
+    helpOffers,
+    helpRequests,
+    loading,
+    error,
+    lastFetch,
+    refetch,
+    refreshInterval,
+    updateRefreshInterval
+  };
+}
+
+// Hook específico para alertas de sensores
+export function useSensorAlerts() {
+  return useAsyncData(
+    () => alteaApi.getSensorAlerts(),
+    []
+  );
+}
+
+// Hook para estadísticas del dashboard
+export function useDashboardStats() {
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const intervalRef = useRef<NodeJS.Timeout>();
+
+  const { data, loading, error, lastFetch, refetch } = useAsyncData<DashboardStats>(
+    () => alteaApi.getDashboardStats(),
+    []
+  );
+
+  // Auto-refresh cada minuto para estadísticas
+  useEffect(() => {
+    if (autoRefresh && !loading) {
+      intervalRef.current = setInterval(() => {
+        refetch();
+      }, 60000); // 1 minuto
+
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+        }
+      };
+    }
+  }, [autoRefresh, loading, refetch]);
+
+  const toggleAutoRefresh = useCallback(() => {
+    setAutoRefresh(prev => !prev);
+  }, []);
+
+  return {
+    stats: data,
+    loading,
+    error,
+    lastFetch,
+    refetch,
+    autoRefresh,
+    toggleAutoRefresh
+  };
+}
+
+// Hook para configuración de sensores
+export function useSensorsConfig() {
+  return useAsyncData(
+    () => alteaApi.getSensorsConfig(),
+    []
+  );
+}
+
+// Hook para crear reportes ciudadanos
+export function useCreateCitizenReport() {
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const createReport = useCallback(async (
+    report: Omit<CitizenReport, 'id' | 'timestamp' | 'verificationCount'>
+  ): Promise<CitizenReport | null> => {
+    setCreating(true);
+    setError(null);
+
+    try {
+      const response = await alteaApi.createCitizenReport(report);
+      if (response.success) {
+        return response.data;
+      } else {
+        setError(response.error || 'Error al crear reporte');
+        return null;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error de conexión');
+      return null;
+    } finally {
+      setCreating(false);
+    }
+  }, []);
+
+  return { createReport, creating, error };
+}
+
+// Hook para manejo de filtros del mapa
+export function useMapFilters() {
+  const [filters, setFilters] = useState<MapFilters>({
+    types: ['alert', 'report', 'help'],
+    status: ['active', 'pending'],
+    dateRange: {
+      from: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // últimos 7 días
+      to: new Date().toISOString()
+    }
+  });
+
+  const updateFilters = useCallback((newFilters: Partial<MapFilters>) => {
+    setFilters(prev => ({ ...prev, ...newFilters }));
+  }, []);
+
+  const resetFilters = useCallback(() => {
+    setFilters({
+      types: ['alert', 'report', 'help'],
+      status: ['active', 'pending'],
+      dateRange: {
+        from: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+        to: new Date().toISOString()
+      }
+    });
+  }, []);
+
+  return { filters, updateFilters, resetFilters };
+}
+
+// Hook para notificaciones en tiempo real (simulado)
+export function useRealtimeNotifications() {
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Simular notificaciones aleatorias
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const shouldAddNotification = Math.random() < 0.3; // 30% chance cada 30 segundos
+      
+      if (shouldAddNotification) {
+        const mockNotification = {
+          id: `notif-${Date.now()}`,
+          type: 'new_alert',
+          title: 'Nueva Alerta',
+          message: 'Se ha detectado un nuevo evento en tu zona.',
+          timestamp: new Date().toISOString(),
+          priority: 'medium',
+          read: false
+        };
+
+        setNotifications(prev => [mockNotification, ...prev.slice(0, 9)]); // Máximo 10 notificaciones
+        setUnreadCount(prev => prev + 1);
+      }
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const markAsRead = useCallback((id: string) => {
+    setNotifications(prev => 
+      prev.map(notif => 
+        notif.id === id ? { ...notif, read: true } : notif
+      )
+    );
+    setUnreadCount(prev => Math.max(0, prev - 1));
+  }, []);
+
+  const markAllAsRead = useCallback(() => {
+    setNotifications(prev => prev.map(notif => ({ ...notif, read: true })));
+    setUnreadCount(0);
+  }, []);
+
+  return {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead
+  };
+}

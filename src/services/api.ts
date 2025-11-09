@@ -1,0 +1,315 @@
+import { 
+  MapEvent, 
+  SensorAlert, 
+  CitizenReport, 
+  NeighborHelp, 
+  DashboardStats, 
+  SensorConfig,
+  ApiResponse,
+  MapFilters 
+} from '@/types';
+
+// Datos mock más realistas para Ciudad de México
+const mockSensorAlerts: SensorAlert[] = [
+  {
+    id: 'sensor-001',
+    type: 'alert',
+    sensorId: 'FLOOD-XOCH-01',
+    sensorType: 'flood',
+    position: [19.4155, -99.1034], // Xochimilco
+    title: '¡ALERTA CRÍTICA!',
+    description: 'Nivel crítico de agua detectado en Canal Nacional. Evacuar zona inmediatamente.',
+    timestamp: new Date(Date.now() - 15 * 60 * 1000).toISOString(), // hace 15 min
+    status: 'active',
+    severity: 'critical',
+    currentReading: 3.2,
+    threshold: 2.5,
+    unit: 'metros',
+    automaticAlert: true
+  },
+  {
+    id: 'sensor-002',
+    type: 'alert',
+    sensorId: 'FLOOD-TLA-02', 
+    sensorType: 'flood',
+    position: [19.2836, -99.2076], // Tlalpan
+    title: 'Alerta Media',
+    description: 'Nivel de agua elevado en Río Magdalena. Monitoreo continuo.',
+    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // hace 2 horas
+    status: 'active',
+    severity: 'medium',
+    currentReading: 1.8,
+    threshold: 1.5,
+    unit: 'metros',
+    automaticAlert: true
+  }
+];
+
+const mockCitizenReports: CitizenReport[] = [
+  {
+    id: 'report-001',
+    type: 'report',
+    position: [19.4328, -99.1332], // Centro Histórico
+    title: 'Árbol Caído',
+    description: 'Árbol grande bloqueando completamente Av. Madero frente a Palacio de Bellas Artes.',
+    timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+    status: 'pending',
+    category: 'infrastructure',
+    subcategory: 'fallen_tree',
+    priority: 'high',
+    verificationCount: 3,
+    reportedBy: 'María González',
+    images: ['/mock-images/tree-fallen-madero.jpg'],
+    governmentResponse: {
+      assignedTo: 'Brigada de Protección Civil - Centro',
+      estimatedResolution: '2 horas',
+      currentStatus: 'En camino al sitio'
+    }
+  },
+  {
+    id: 'report-002',
+    type: 'report',
+    position: [19.3895, -99.1638], // Roma Norte
+    title: 'Fuga de Agua',
+    description: 'Fuga importante en cruce de Alvaro Obregón y Orizaba. Agua acumulándose.',
+    timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+    status: 'active',
+    category: 'public_services',
+    subcategory: 'water_leak',
+    priority: 'medium',
+    verificationCount: 5,
+    reportedBy: 'Carlos Mendoza'
+  }
+];
+
+const mockNeighborHelp: NeighborHelp[] = [
+  {
+    id: 'help-001',
+    type: 'help',
+    helpType: 'offer',
+    position: [19.4069, -99.1716], // Condesa
+    title: 'Transporte Disponible',
+    description: 'Camioneta pickup disponible para traslados de emergencia o mudanzas.',
+    timestamp: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    status: 'active',
+    category: 'transport',
+    details: {
+      capacity: 4,
+      availability: 'Lunes a Viernes 6PM-10PM, Sábados todo el día'
+    },
+    urgency: 'low',
+    fulfilled: false,
+    reportedBy: 'Roberto Martín',
+    contactInfo: 'WhatsApp: 55-1234-5678'
+  },
+  {
+    id: 'help-002',
+    type: 'help',
+    helpType: 'request',
+    position: [19.3677, -99.1755], // Del Valle
+    title: 'URGENTE: Medicamento',
+    description: 'Necesito insulina para diabético. Farmacia más cercana cerrada por inundación.',
+    timestamp: new Date(Date.now() - 20 * 60 * 1000).toISOString(),
+    status: 'active',
+    category: 'medical',
+    details: {
+      requirements: ['Insulina NPH 100 UI/ml', 'Jeringas desechables']
+    },
+    urgency: 'emergency',
+    fulfilled: false,
+    reportedBy: 'Ana Herrera',
+    contactInfo: 'WhatsApp: 55-9876-5432'
+  }
+];
+
+// Simulación de delay de red
+const simulateNetworkDelay = (ms: number = 800): Promise<void> => {
+  return new Promise(resolve => setTimeout(resolve, ms));
+};
+
+// Servicio principal de la API
+export class AlteaApiService {
+  private static instance: AlteaApiService;
+  
+  static getInstance(): AlteaApiService {
+    if (!AlteaApiService.instance) {
+      AlteaApiService.instance = new AlteaApiService();
+    }
+    return AlteaApiService.instance;
+  }
+
+  // Obtener todos los eventos del mapa
+  async getMapEvents(filters?: MapFilters): Promise<ApiResponse<MapEvent[]>> {
+    await simulateNetworkDelay();
+    
+    let allEvents: MapEvent[] = [
+      ...mockSensorAlerts,
+      ...mockCitizenReports, 
+      ...mockNeighborHelp
+    ];
+
+    // Aplicar filtros si existen
+    if (filters) {
+      if (filters.types.length > 0) {
+        allEvents = allEvents.filter(event => filters.types.includes(event.type));
+      }
+      if (filters.status.length > 0) {
+        allEvents = allEvents.filter(event => filters.status.includes(event.status));
+      }
+    }
+
+    return {
+      success: true,
+      data: allEvents,
+      timestamp: new Date().toISOString(),
+      message: `${allEvents.length} eventos encontrados`
+    };
+  }
+
+  // Obtener alertas de sensores específicamente
+  async getSensorAlerts(): Promise<ApiResponse<SensorAlert[]>> {
+    await simulateNetworkDelay();
+    
+    return {
+      success: true,
+      data: mockSensorAlerts,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  // Obtener reportes ciudadanos
+  async getCitizenReports(): Promise<ApiResponse<CitizenReport[]>> {
+    await simulateNetworkDelay();
+    
+    return {
+      success: true,
+      data: mockCitizenReports,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  // Obtener ayuda vecinal
+  async getNeighborHelp(): Promise<ApiResponse<NeighborHelp[]>> {
+    await simulateNetworkDelay();
+    
+    return {
+      success: true,
+      data: mockNeighborHelp,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  // Obtener estadísticas del dashboard
+  async getDashboardStats(): Promise<ApiResponse<DashboardStats>> {
+    await simulateNetworkDelay();
+    
+    const stats: DashboardStats = {
+      totalEvents: mockSensorAlerts.length + mockCitizenReports.length + mockNeighborHelp.length,
+      activeAlerts: mockSensorAlerts.filter(a => a.status === 'active').length,
+      resolvedToday: 12, // Simulado
+      activeHelp: mockNeighborHelp.filter(h => !h.fulfilled).length,
+      sensorsOnline: 8,
+      responseTime: 18, // minutos promedio
+      communityParticipation: 76 // porcentaje
+    };
+
+    return {
+      success: true,
+      data: stats,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  // Obtener configuración de sensores
+  async getSensorsConfig(): Promise<ApiResponse<SensorConfig[]>> {
+    await simulateNetworkDelay();
+    
+    const sensors: SensorConfig[] = [
+      {
+        id: 'FLOOD-XOCH-01',
+        name: 'Canal Nacional - Xochimilco',
+        type: 'flood',
+        position: [19.4155, -99.1034],
+        isOnline: true,
+        lastReading: {
+          value: 3.2,
+          unit: 'metros',
+          timestamp: new Date(Date.now() - 5 * 60 * 1000).toISOString()
+        },
+        thresholds: {
+          low: 0.8,
+          medium: 1.5,
+          high: 2.5,
+          critical: 3.0
+        },
+        batteryLevel: 45,
+        signalStrength: 92
+      },
+      {
+        id: 'FLOOD-TLA-02',
+        name: 'Río Magdalena - Tlalpan',
+        type: 'flood',
+        position: [19.2836, -99.2076],
+        isOnline: true,
+        lastReading: {
+          value: 1.8,
+          unit: 'metros',
+          timestamp: new Date(Date.now() - 2 * 60 * 1000).toISOString()
+        },
+        thresholds: {
+          low: 0.5,
+          medium: 1.0,
+          high: 1.5,
+          critical: 2.0
+        },
+        batteryLevel: 78,
+        signalStrength: 85
+      }
+    ];
+
+    return {
+      success: true,
+      data: sensors,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  // Crear nuevo reporte ciudadano
+  async createCitizenReport(report: Omit<CitizenReport, 'id' | 'timestamp' | 'verificationCount'>): Promise<ApiResponse<CitizenReport>> {
+    await simulateNetworkDelay(1200); // Simular tiempo de subida
+    
+    const newReport: CitizenReport = {
+      ...report,
+      id: `report-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      verificationCount: 1
+    };
+
+    // En la implementación real, aquí se haría POST al backend
+    mockCitizenReports.push(newReport);
+    
+    return {
+      success: true,
+      data: newReport,
+      timestamp: new Date().toISOString(),
+      message: 'Reporte creado exitosamente'
+    };
+  }
+
+  // Actualizar estado de evento
+  async updateEventStatus(eventId: string, newStatus: MapEvent['status']): Promise<ApiResponse<boolean>> {
+    await simulateNetworkDelay();
+    
+    // En la implementación real, aquí se haría PATCH al backend
+    
+    return {
+      success: true,
+      data: true,
+      timestamp: new Date().toISOString(),
+      message: `Estado actualizado a ${newStatus}`
+    };
+  }
+}
+
+// Instancia singleton
+export const alteaApi = AlteaApiService.getInstance();
