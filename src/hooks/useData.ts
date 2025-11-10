@@ -51,18 +51,18 @@ function useAsyncData<T>(
 }
 
 // Hook para eventos del mapa
-export function useMapEvents(filters?: MapFilters) {
+export function useMapEvents(filters?: MapFilters, userLocation?: { lat: number; lng: number }, radiusKm: number = 10) {
   const [refreshInterval, setRefreshInterval] = useState<number | null>(30000); // 30 segundos
-  const intervalRef = useRef<NodeJS.Timeout>();
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchMapEvents = useCallback(
-    () => alteaApi.getMapEvents(filters),
-    [filters]
+    () => alteaApi.getMapEvents(filters, userLocation, radiusKm),
+    [filters, userLocation, radiusKm]
   );
 
   const { data, loading, error, lastFetch, refetch } = useAsyncData<MapEvent[]>(
     fetchMapEvents,
-    [filters]
+    [filters, userLocation, radiusKm]
   );
 
   // Auto-refresh para datos en tiempo real
@@ -120,7 +120,7 @@ export function useSensorAlerts() {
 // Hook para estadísticas del dashboard
 export function useDashboardStats() {
   const [autoRefresh, setAutoRefresh] = useState(true);
-  const intervalRef = useRef<NodeJS.Timeout>();
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data, loading, error, lastFetch, refetch } = useAsyncData<DashboardStats>(
     () => alteaApi.getDashboardStats(),

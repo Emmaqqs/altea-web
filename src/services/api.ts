@@ -9,6 +9,38 @@ import {
   MapFilters 
 } from '@/types';
 
+// Función para calcular distancia entre dos puntos geográficos usando la fórmula de Haversine
+export function calculateDistance(
+  lat1: number, 
+  lon1: number, 
+  lat2: number, 
+  lon2: number
+): number {
+  const R = 6371; // Radio de la Tierra en kilómetros
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c; // Distancia en kilómetros
+}
+
+// Función para filtrar eventos por ubicación y radio
+export function filterEventsByLocation(
+  events: MapEvent[], 
+  userLat: number, 
+  userLon: number, 
+  radiusKm: number = 10
+): MapEvent[] {
+  return events.filter(event => {
+    const [eventLat, eventLon] = event.position;
+    const distance = calculateDistance(userLat, userLon, eventLat, eventLon);
+    return distance <= radiusKm;
+  });
+}
+
 // Datos mock más realistas para Ciudad de México
 const mockSensorAlerts: SensorAlert[] = [
   {
@@ -79,6 +111,34 @@ const mockCitizenReports: CitizenReport[] = [
     priority: 'medium',
     verificationCount: 5,
     reportedBy: 'Carlos Mendoza'
+  },
+  {
+    id: 'report-003',
+    type: 'report',
+    position: [19.3319, -99.1900], // Coyoacán
+    title: 'Bache Peligroso',
+    description: 'Bache grande en Av. División del Norte, ya causó daño a varios vehículos.',
+    timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+    status: 'pending',
+    category: 'infrastructure',
+    subcategory: 'pothole',
+    priority: 'high',
+    verificationCount: 8,
+    reportedBy: 'Ana Serrano'
+  },
+  {
+    id: 'report-004',
+    type: 'report',
+    position: [19.5014, -99.1271], // Guadalupe Inn
+    title: 'Alumbrado Dañado',
+    description: 'Varias lámparas sin funcionar en Av. San Jerónimo, zona muy oscura por las noches.',
+    timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
+    status: 'active',
+    category: 'public_services',
+    subcategory: 'street_lighting',
+    priority: 'medium',
+    verificationCount: 4,
+    reportedBy: 'Jorge Ramírez'
   }
 ];
 
@@ -119,6 +179,43 @@ const mockNeighborHelp: NeighborHelp[] = [
     fulfilled: false,
     reportedBy: 'Ana Herrera',
     contactInfo: 'WhatsApp: 55-9876-5432'
+  },
+  {
+    id: 'help-003',
+    type: 'help',
+    helpType: 'offer',
+    position: [19.3592, -99.1758], // Narvarte
+    title: 'Refugio Temporal',
+    description: 'Casa disponible para familias afectadas por inundación. Capacidad para 6 personas.',
+    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    status: 'active',
+    category: 'shelter',
+    details: {
+      capacity: 6,
+      availability: 'Disponible inmediatamente, hasta por una semana'
+    },
+    urgency: 'medium',
+    fulfilled: false,
+    reportedBy: 'Familia López',
+    contactInfo: 'Tel: 55-1111-2222'
+  },
+  {
+    id: 'help-004',
+    type: 'help',
+    helpType: 'request',
+    position: [19.2836, -99.2076], // Tlalpan
+    title: 'Necesito Bomba de Agua',
+    description: 'Casa inundada, necesito bomba para sacar el agua. Ofrezco pago por el servicio.',
+    timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+    status: 'active',
+    category: 'services',
+    details: {
+      requirements: ['Bomba para agua', 'Mangueras']
+    },
+    urgency: 'high',
+    fulfilled: false,
+    reportedBy: 'Pedro Castillo',
+    contactInfo: 'WhatsApp: 55-4444-3333'
   }
 ];
 
@@ -139,7 +236,7 @@ export class AlteaApiService {
   }
 
   // Obtener todos los eventos del mapa
-  async getMapEvents(filters?: MapFilters): Promise<ApiResponse<MapEvent[]>> {
+  async getMapEvents(filters?: MapFilters, userLocation?: { lat: number; lng: number }, radiusKm: number = 10): Promise<ApiResponse<MapEvent[]>> {
     await simulateNetworkDelay();
     
     let allEvents: MapEvent[] = [
@@ -148,7 +245,12 @@ export class AlteaApiService {
       ...mockNeighborHelp
     ];
 
-    // Aplicar filtros si existen
+    // Aplicar filtros de ubicación primero si está disponible
+    if (userLocation) {
+      allEvents = filterEventsByLocation(allEvents, userLocation.lat, userLocation.lng, radiusKm);
+    }
+
+    // Aplicar otros filtros si existen
     if (filters) {
       if (filters.types.length > 0) {
         allEvents = allEvents.filter(event => filters.types.includes(event.type));
@@ -156,13 +258,24 @@ export class AlteaApiService {
       if (filters.status.length > 0) {
         allEvents = allEvents.filter(event => filters.status.includes(event.status));
       }
+      // Aplicar filtro por área si existe (además del filtro por ubicación del usuario)
+      if (filters.area && !userLocation) {
+        allEvents = filterEventsByLocation(
+          allEvents, 
+          filters.area.center[0], 
+          filters.area.center[1], 
+          filters.area.radius
+        );
+      }
     }
 
     return {
       success: true,
       data: allEvents,
       timestamp: new Date().toISOString(),
-      message: `${allEvents.length} eventos encontrados`
+      message: userLocation 
+        ? `${allEvents.length} eventos encontrados en un radio de ${radiusKm} km`
+        : `${allEvents.length} eventos encontrados`
     };
   }
 

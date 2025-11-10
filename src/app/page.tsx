@@ -1,6 +1,7 @@
 import Navbar from '@/components/Navbar';
 import MapView from '@/components/MapView';
 import DashboardStats from '@/components/DashboardStats';
+import LocationInfo from '@/components/LocationInfo';
 
 export default function Home() {
   return (
@@ -82,11 +83,13 @@ export default function Home() {
 
       {/* Map Section */}
       <section id="mapa" className="py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="text-center">
             <h2 className="text-3xl font-bold text-slate-900">Mapa de Actividad en Vivo</h2>
             <p className="mt-2 text-lg text-slate-500">Monitoreo en tiempo real de sensores y reportes con datos actualizados automáticamente.</p>
           </div>
+          
+          <LocationInfo />
           
           <MapView />
         </div>
@@ -107,7 +110,8 @@ export default function Home() {
 
       {/* Footer Simple */}
       <footer className="bg-slate-900 py-8 text-center text-slate-400 text-sm">
-        <p>© 2025 Red ALTEA. Desarrollado para el Hackaton.</p>
+        <p>© 2025 Red ALTEA. Desarrollado por los Niños de Krystal.</p>
+         <p>Glass Development Home</p>
       </footer>
     </div>
   );
