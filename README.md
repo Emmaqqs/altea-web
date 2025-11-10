@@ -145,29 +145,4 @@ async getMapEvents() {
 - Tiempo promedio de respuesta
 - Porcentaje de participación comunitaria
 
-## 🔮 Próximas Funcionalidades
-
-- [ ] Panel de administrador
-- [ ] Sistema de autenticación
-- [ ] Notificaciones push
-- [ ] Chat en tiempo real
-- [ ] Reportes por voz
-- [ ] Integración con WhatsApp Business
-- [ ] Analytics avanzados
-- [ ] Modo offline
-
-## 🤝 Contribuir
-
-1. Fork el repositorio
-2. Crea una branch para tu feature
-3. Commit tus cambios
-4. Push a la branch
-5. Abre un Pull Request
-
-## 📄 Licencia
-
-Este proyecto fue desarrollado para el Hackaton FNDHT25.
-
----
-
 **Red ALTEA** - Tecnología y comunidad trabajando juntos 🌟
