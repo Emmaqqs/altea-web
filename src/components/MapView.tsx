@@ -367,9 +367,9 @@ export default function MapView({ height = '500px', showLegend = true }: MapView
             center={mapCenter}
             zoom={mapZoom}
             style={{ height: '100%', width: '100%' }}
+            className="map-view-map"
             ref={(map) => {
               mapRef.current = map;
-              // Forzar invalidación del tamaño después del render
               if (map) {
                 setTimeout(() => {
                   map.invalidateSize();
@@ -385,6 +385,16 @@ export default function MapView({ height = '500px', showLegend = true }: MapView
             {/* Marcador de ubicación del usuario */}
             {userLocation && !isNaN(userLocation.lat) && !isNaN(userLocation.lng) && (
               <>
+                <Circle
+                  center={[userLocation.lat, userLocation.lng]}
+                  radius={searchRadius * 1000}
+                  pathOptions={{
+                    color: '#2563eb',
+                    fillColor: '#60a5fa',
+                    fillOpacity: 0.15,
+                    weight: 1.5,
+                  }}
+                />
                 <Marker 
                   position={[userLocation.lat, userLocation.lng]}
                   icon={createUserLocationIcon()}

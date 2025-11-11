@@ -60,12 +60,16 @@ export default function RadiusSelector({
         <>
           {/* Overlay para cerrar al hacer clic fuera */}
           <div 
-            className="fixed inset-0 z-10"
+            className="fixed inset-0"
+            style={{ zIndex: 900 }}
             onClick={() => setIsOpen(false)}
           />
           
           {/* Dropdown */}
-          <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-20">
+          <div
+            className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg"
+            style={{ zIndex: 950 }}
+          >
             {RADIUS_OPTIONS.map((option) => (
               <button
                 key={option.value}
