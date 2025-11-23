@@ -9,7 +9,7 @@ export default function Navbar() {
     <nav className="bg-white shadow-sm fixed w-full z-50 top-0 border-b border-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
-          <div className="flex-shrink-0 flex items-center">
+          <div className="shrink-0 flex items-center">
             <span className="text-2xl font-bold text-indigo-600">Red ALTEA</span>
           </div>
           
@@ -18,13 +18,13 @@ export default function Navbar() {
             <a href="#" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
               Inicio
             </a>
-            <a href="#mapa" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
-              Mapa en Vivo
+            <a href="/map" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+              Mapa
             </a>
             <a href="#nosotros" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
               Sobre Nosotros
             </a>
-            <a href="#" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm">
+            <a href="/admin" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm">
               Acceso Admin
             </a>
           </div>
@@ -49,13 +49,13 @@ export default function Navbar() {
               <a href="#" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
                 Inicio
               </a>
-              <a href="#mapa" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
-                Mapa en Vivo
+              <a href="/map" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
+                Mapa
               </a>
               <a href="#nosotros" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
                 Sobre Nosotros
               </a>
-              <a href="#" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm text-center">
+              <a href="/admin" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm text-center">
                 Acceso Admin
               </a>
             </div>

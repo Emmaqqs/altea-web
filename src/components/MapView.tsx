@@ -288,7 +288,7 @@ export default function MapView({ height = '500px', showLegend = true }: MapView
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 map-view-root">
       {/* Componente de permisos de ubicación - siempre visible para permitir cambios */}
       <LocationPermission 
         onLocationGranted={handleLocationGranted}
