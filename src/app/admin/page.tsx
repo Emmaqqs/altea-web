@@ -87,7 +87,7 @@ export default function AdminPage() {
                                     <i className="ph ph-bell text-xl"></i>
                                     <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
                                 </button>
-                                <a href="index.html" className="text-sm text-indigo-600 hover:underline">Ir al Inicio</a>
+                                <a href="/" className="text-sm text-indigo-600 hover:underline">Ir al Inicio</a>
                             </div>
                         </header>
 

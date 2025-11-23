@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -10,23 +11,25 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           <div className="shrink-0 flex items-center">
-            <span className="text-2xl font-bold text-indigo-600">Red ALTEA</span>
+            <Link href="/" className="text-2xl font-bold text-indigo-600">
+              Red ALTEA
+            </Link>
           </div>
           
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8">
-            <a href="#" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+            <Link href="/" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
               Inicio
-            </a>
-            <a href="/map" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+            </Link>
+            <Link href="/map" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
               Mapa
-            </a>
-            <a href="#nosotros" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+            </Link>
+            <Link href="/#nosotros" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">
               Sobre Nosotros
-            </a>
-            <a href="/admin" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm">
+            </Link>
+            <Link href="/login" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm">
               Acceso Admin
-            </a>
+            </Link>
           </div>
 
           {/* Mobile menu button */}
@@ -46,18 +49,18 @@ export default function Navbar() {
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-slate-100 py-4">
             <div className="flex flex-col space-y-2">
-              <a href="#" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
+              <Link href="/" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
                 Inicio
-              </a>
-              <a href="/map" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
+              </Link>
+              <Link href="/map" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
                 Mapa
-              </a>
-              <a href="#nosotros" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
+              </Link>
+              <Link href="/#nosotros" className="text-slate-600 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
                 Sobre Nosotros
-              </a>
-              <a href="/admin" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm text-center">
+              </Link>
+              <Link href="/login" className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm text-center">
                 Acceso Admin
-              </a>
+              </Link>
             </div>
           </div>
         )}
