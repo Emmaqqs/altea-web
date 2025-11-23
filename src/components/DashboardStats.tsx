@@ -1,6 +1,6 @@
 'use client';
 
-import { useDashboardStats } from '@/hooks/useData';
+import { useDashboardStats, useEventsByType } from '@/hooks/useData';
 import { useState, useCallback } from 'react';
 
 interface StatsCardProps {
@@ -317,105 +317,23 @@ function EventsModal({
 
 export default function DashboardStats() {
   const { stats, loading, error, lastFetch, refetch, autoRefresh, toggleAutoRefresh } = useDashboardStats();
+  const { getEventsByType, loading: eventsLoading } = useEventsByType();
   const [selectedModal, setSelectedModal] = useState<{
     type: string;
     title: string;
     events: EventDetail[];
   } | null>(null);
 
-  // Datos mock de eventos para demostración
-  const getMockEvents = (type: string): EventDetail[] => {
-    switch (type) {
-      case 'alerts':
-        return [
-          {
-            id: '1',
-            type: 'flood',
-            title: 'Alerta de Inundación',
-            location: 'Canal Principal - Sector Norte',
-            timestamp: 'Hace 15 minutos',
-            severity: 'critical',
-            status: 'active',
-            coordinates: [19.2580, -98.8350],
-            description: 'Nivel del agua ha subido 50cm en los últimos 30 minutos. Se recomienda evacuar la zona inmediatamente.',
-            distance: 2.3
-          },
-          {
-            id: '2',
-            type: 'sensor',
-            title: 'Sensor Desconectado',
-            location: 'Puente Chalco - Sensor #3',
-            timestamp: 'Hace 1 hora',
-            severity: 'high',
-            status: 'in-progress',
-            coordinates: [19.2600, -98.8280],
-            description: 'Sensor de nivel de agua perdió conexión. Equipo técnico en camino para revisión.',
-            distance: 4.7
-          }
-        ];
-      case 'reports':
-        return [
-          {
-            id: '3',
-            type: 'pothole',
-            title: 'Bache Reportado',
-            location: 'Av. Tláhuac km 4.5',
-            timestamp: 'Hace 30 minutos',
-            severity: 'medium',
-            status: 'active',
-            coordinates: [19.2620, -98.8200],
-            description: 'Bache de aproximadamente 1m de diámetro está causando daños a vehículos.',
-            distance: 3.2
-          },
-          {
-            id: '4',
-            type: 'tree',
-            title: 'Árbol Caído',
-            location: 'Calle Primavera esquina con Rosa',
-            timestamp: 'Hace 2 horas',
-            severity: 'high',
-            status: 'in-progress',
-            coordinates: [19.2550, -98.8400],
-            description: 'Árbol grande bloqueando completamente el tráfico vehicular y peatonal.',
-            distance: 2.8
-          }
-        ];
-      case 'help':
-        return [
-          {
-            id: '5',
-            type: 'help-offer',
-            title: 'Ofrezco Transporte',
-            location: 'Centro de Chalco',
-            timestamp: 'Hace 45 minutos',
-            severity: 'low',
-            status: 'active',
-            coordinates: [19.2590, -98.8320],
-            description: 'Vehículo disponible para evacuar familias o transportar suministros de emergencia.',
-            distance: 1.8
-          },
-          {
-            id: '6',
-            type: 'help-request',
-            title: 'Necesito Medicamentos',
-            location: 'Colonia San Juan',
-            timestamp: 'Hace 1 hora',
-            severity: 'medium',
-            status: 'active',
-            coordinates: [19.2610, -98.8250],
-            description: 'Medicamentos para diabetes e hipertensión agotados debido a aislamiento por inundación.',
-            distance: 2.1
-          }
-        ];
-      default:
-        return [];
+  const handleCardClick = useCallback(async (type: string, title: string) => {
+    try {
+      const events = await getEventsByType(type as any);
+      setSelectedModal({ type, title, events });
+    } catch (error) {
+      console.error('Error al cargar eventos:', error);
+      // Mostrar eventos vacíos en caso de error
+      setSelectedModal({ type, title, events: [] });
     }
-  };
-
-  const handleCardClick = useCallback((type: string, title: string) => {
-    const events = getMockEvents(type);
-    setSelectedModal({ type, title, events });
-  }, []);
+  }, [getEventsByType]);
 
   const handleEventClick = useCallback((event: EventDetail) => {
     // Cerrar modal

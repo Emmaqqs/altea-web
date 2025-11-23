@@ -165,6 +165,109 @@ export function useSensorsConfig() {
   );
 }
 
+// === HOOKS ESPECÍFICOS PARA PANEL DE ADMINISTRACIÓN ===
+
+// Hook para reportes pendientes de validación
+export function usePendingReports() {
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const { data, loading, error, lastFetch, refetch } = useAsyncData(
+    () => alteaApi.getPendingReports(),
+    []
+  );
+
+  // Auto-refresh cada 30 segundos para reportes pendientes
+  useEffect(() => {
+    if (autoRefresh && !loading) {
+      intervalRef.current = setInterval(() => {
+        refetch();
+      }, 30000);
+
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+        }
+      };
+    }
+  }, [autoRefresh, loading, refetch]);
+
+  const toggleAutoRefresh = useCallback(() => {
+    setAutoRefresh(prev => !prev);
+  }, []);
+
+  return {
+    reports: data,
+    loading,
+    error,
+    lastFetch,
+    refetch,
+    autoRefresh,
+    toggleAutoRefresh
+  };
+}
+
+// Hook para estadísticas del admin
+export function useAdminStats() {
+  return useAsyncData(() => alteaApi.getAdminStats());
+}
+
+// Hook para validar reportes
+export function useReportValidation() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const validateReport = useCallback(async (reportId: string, isValid: boolean, adminNotes?: string) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await alteaApi.validateReport(reportId, isValid, adminNotes);
+      return response;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Error al validar reporte';
+      setError(errorMessage);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    validateReport,
+    loading,
+    error
+  };
+}
+
+// Hook para eventos por tipo (para modales)
+export function useEventsByType() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const getEventsByType = useCallback(async (type: 'alerts' | 'reports' | 'help' | 'sensors' | 'resolved' | 'response' | 'community') => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await alteaApi.getEventsByType(type);
+      return response.data;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Error al cargar eventos';
+      setError(errorMessage);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    getEventsByType,
+    loading,
+    error
+  };
+}
+
 // Hook para crear reportes ciudadanos
 export function useCreateCitizenReport() {
   const [creating, setCreating] = useState(false);
