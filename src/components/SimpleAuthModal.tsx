@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuth } from '@/components/SimpleAuthContext';
+import { useAuth } from '@/components/AuthContext';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -64,7 +64,7 @@ export default function SimpleAuthModal({ isOpen, onClose }: AuthModalProps) {
       return;
     }
 
-    const result = await login(loginData.phoneNumber, loginData.password);
+    const result = await login({ phoneNumber: loginData.phoneNumber, password: loginData.password });
     
     if (result.success) {
       setSuccess(result.message);
@@ -167,7 +167,8 @@ export default function SimpleAuthModal({ isOpen, onClose }: AuthModalProps) {
       lastName: registerData.lastName,
       dateOfBirth: registerData.dateOfBirth,
       phoneNumber: registerData.phoneNumber,
-      password: registerData.password
+      password: registerData.password,
+      confirmPassword: registerData.confirmPassword
     });
     
     if (result.success) {

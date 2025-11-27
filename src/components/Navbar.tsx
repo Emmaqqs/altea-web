@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/components/SimpleAuthContext';
+import { useAuth } from '@/components/AuthContext';
 import SimpleAuthModal from '@/components/SimpleAuthModal';
 
 export default function Navbar() {

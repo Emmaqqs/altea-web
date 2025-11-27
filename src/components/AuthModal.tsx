@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/components/AuthContext';
 import { RegistrationState, RegistrationStep } from '@/types';
 
 interface AuthModalProps {
