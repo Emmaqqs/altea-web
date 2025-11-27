@@ -23,10 +23,7 @@ interface ZoneSelectorProps {
   isOpen: boolean;
 }
 
-function MapClickHandler({ onSelect }: { onSelect: (lat: number, lng: number) => void }) {
-  // removed useMapEvents usage; MapClickBinder is used instead
-  return null;
-}
+// Note: Map clicks are handled by MapClickBinder below; previous MapClickHandler removed.
 
 export default function ZoneSelector({ initialZone = null, onZoneSave, onClose, isOpen }: ZoneSelectorProps) {
   const [center, setCenter] = useState<{ lat: number; lng: number } | null>(initialZone ? initialZone.center : null);
