@@ -3,12 +3,22 @@
 import Script from 'next/script';
 import { useAdminStats, usePendingReports, useReportValidation } from '@/hooks/useData';
 import { useState, useEffect } from 'react';
+import IneValidation from '@/components/IneValidation';
+import { IneValidationResult } from '@/types';
 
 export default function AdminPage() {
     const { data: adminStats, loading: statsLoading } = useAdminStats();
     const { reports: pendingReports, loading: reportsLoading, refetch: refetchReports } = usePendingReports();
     const { validateReport: apiValidateReport, loading: validationLoading } = useReportValidation();
     const [processingReports, setProcessingReports] = useState<Set<string>>(new Set());
+    const [activeTab, setActiveTab] = useState<'validation' | 'ine' | 'map' | 'users' | 'lora'>('validation');
+
+    // Function to handle INE validation completion
+    const handleIneValidationComplete = (result: IneValidationResult) => {
+        console.log('INE validation completed:', result);
+        // Here you can save the validation result to your backend
+        // or perform any other actions with the validated INE data
+    };
     
     const handleValidateReport = async (reportId: string, isValid: boolean) => {
         setProcessingReports(prev => new Set([...prev, reportId]));
@@ -85,25 +95,67 @@ export default function AdminPage() {
                             <span className="text-xl font-bold text-indigo-400">Red ALTEA <span className="text-xs text-slate-400 font-normal">Admin</span></span>
                         </div>
                         <nav className="flex-1 px-4 py-6 space-y-2">
-                            <a href="#" className="flex items-center px-4 py-3 bg-indigo-600 rounded-lg text-white shadow-lg shadow-indigo-500/20">
+                            <button
+                                onClick={() => setActiveTab('validation')}
+                                className={`w-full flex items-center px-4 py-3 rounded-lg text-left transition-colors ${
+                                    activeTab === 'validation'
+                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                                }`}
+                            >
                                 <i className="ph ph-check-circle text-xl mr-3"></i>
                                 <span className="font-medium">Validación</span>
                                 <span className="ml-auto bg-white text-indigo-600 py-0.5 px-2 rounded-full text-xs font-bold">
                                     {statsLoading ? '...' : adminStats?.pendingReports || 0}
                                 </span>
-                            </a>
-                            <a href="#" className="flex items-center px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('ine')}
+                                className={`w-full flex items-center px-4 py-3 rounded-lg text-left transition-colors ${
+                                    activeTab === 'ine'
+                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                                }`}
+                            >
+                                <i className="ph ph-identification-card text-xl mr-3"></i>
+                                <span className="font-medium">Validación INE</span>
+                                <span className="ml-auto bg-blue-100 text-blue-600 py-0.5 px-2 rounded-full text-xs font-bold">
+                                    NUEVO
+                                </span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('map')}
+                                className={`w-full flex items-center px-4 py-3 rounded-lg text-left transition-colors ${
+                                    activeTab === 'map'
+                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                                }`}
+                            >
                                 <i className="ph ph-map-trifold text-xl mr-3"></i>
                                 <span className="font-medium">Mapa General</span>
-                            </a>
-                            <a href="#" className="flex items-center px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('users')}
+                                className={`w-full flex items-center px-4 py-3 rounded-lg text-left transition-colors ${
+                                    activeTab === 'users'
+                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                                }`}
+                            >
                                 <i className="ph ph-users text-xl mr-3"></i>
                                 <span className="font-medium">Usuarios</span>
-                            </a>
-                            <a href="#" className="flex items-center px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('lora')}
+                                className={`w-full flex items-center px-4 py-3 rounded-lg text-left transition-colors ${
+                                    activeTab === 'lora'
+                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                                }`}
+                            >
                                 <i className="ph ph-broadcast text-xl mr-3"></i>
                                 <span className="font-medium">Nodos LoRa</span>
-                            </a>
+                            </button>
                         </nav>
                         <div className="p-4 border-t border-slate-800">
                             <div className="flex items-center">
@@ -120,7 +172,13 @@ export default function AdminPage() {
                     <main className="flex-1 flex flex-col">
                         {/* Topbar móvil */}
                         <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 md:px-8">
-                            <h1 className="text-xl font-bold text-slate-800">Cola de Validación de Reportes</h1>
+                            <h1 className="text-xl font-bold text-slate-800">
+                                {activeTab === 'validation' && 'Cola de Validación de Reportes'}
+                                {activeTab === 'ine' && 'Validación de INE'}
+                                {activeTab === 'map' && 'Mapa General'}
+                                {activeTab === 'users' && 'Gestión de Usuarios'}
+                                {activeTab === 'lora' && 'Nodos LoRa'}
+                            </h1>
                             <div className="flex items-center space-x-4">
                                 <button className="p-2 text-slate-400 hover:text-indigo-600 relative">
                                     <i className="ph ph-bell text-xl"></i>
@@ -133,53 +191,56 @@ export default function AdminPage() {
                         {/* Dashboard Content */}
                         <div className="p-6 md:p-8 overflow-y-auto">
                             
-                            {/* Stats Cards */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center">
-                                    <div className="p-3 rounded-lg bg-indigo-50 text-indigo-600 mr-4">
-                                        <i className="ph ph-clock text-2xl"></i>
+                            {/* Render content based on active tab */}
+                            {activeTab === 'validation' && (
+                                <>
+                                    {/* Stats Cards */}
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                                        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center">
+                                            <div className="p-3 rounded-lg bg-indigo-50 text-indigo-600 mr-4">
+                                                <i className="ph ph-clock text-2xl"></i>
+                                            </div>
+                                            <div>
+                                                <p className="text-sm text-slate-500 font-medium">Pendientes</p>
+                                                <p className="text-2xl font-bold text-slate-800">
+                                                    {statsLoading ? '...' : adminStats?.pendingReports || 0}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center">
+                                            <div className="p-3 rounded-lg bg-green-50 text-green-600 mr-4">
+                                                <i className="ph ph-check-fat text-2xl"></i>
+                                            </div>
+                                            <div>
+                                                <p className="text-sm text-slate-500 font-medium">Validados Hoy</p>
+                                                <p className="text-2xl font-bold text-slate-800">
+                                                    {statsLoading ? '...' : adminStats?.validatedToday || 0}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center">
+                                            <div className="p-3 rounded-lg bg-red-50 text-red-600 mr-4">
+                                                <i className="ph ph-warning-circle text-2xl"></i>
+                                            </div>
+                                            <div>
+                                                <p className="text-sm text-slate-500 font-medium">Falsos/Spam</p>
+                                                <p className="text-2xl font-bold text-slate-800">
+                                                    {statsLoading ? '...' : adminStats?.falseReports || 0}
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className="text-sm text-slate-500 font-medium">Pendientes</p>
-                                        <p className="text-2xl font-bold text-slate-800">
-                                            {statsLoading ? '...' : adminStats?.pendingReports || 0}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center">
-                                    <div className="p-3 rounded-lg bg-green-50 text-green-600 mr-4">
-                                        <i className="ph ph-check-fat text-2xl"></i>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-slate-500 font-medium">Validados Hoy</p>
-                                        <p className="text-2xl font-bold text-slate-800">
-                                            {statsLoading ? '...' : adminStats?.validatedToday || 0}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center">
-                                    <div className="p-3 rounded-lg bg-red-50 text-red-600 mr-4">
-                                        <i className="ph ph-warning-circle text-2xl"></i>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-slate-500 font-medium">Falsos/Spam</p>
-                                        <p className="text-2xl font-bold text-slate-800">
-                                            {statsLoading ? '...' : adminStats?.falseReports || 0}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
 
-                            {/* Lista de Reportes */}
-                            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                                <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-                                    <h3 className="font-semibold text-slate-800">Entrantes Recientes (WhatsApp Bot)</h3>
-                                    <span className="text-xs font-medium bg-green-100 text-green-700 px-2 py-1 rounded-full flex items-center">
-                                        <span className="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5 animate-pulse"></span> En vivo
-                                    </span>
-                                </div>
+                                    {/* Lista de Reportes */}
+                                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                                            <h3 className="font-semibold text-slate-800">Entrantes Recientes (WhatsApp Bot)</h3>
+                                            <span className="text-xs font-medium bg-green-100 text-green-700 px-2 py-1 rounded-full flex items-center">
+                                                <span className="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5 animate-pulse"></span> En vivo
+                                            </span>
+                                        </div>
 
-                                <div className="divide-y divide-slate-100" id="report-list">
+                                        <div className="divide-y divide-slate-100" id="report-list">
                                     
                                     {/* Loading state */}
                                     {reportsLoading && (
@@ -322,6 +383,36 @@ export default function AdminPage() {
 
                                 </div>
                             </div>
+                                </>
+                            )}
+
+                            {activeTab === 'ine' && (
+                                <IneValidation onValidationComplete={handleIneValidationComplete} />
+                            )}
+
+                            {activeTab === 'map' && (
+                                <div className="text-center py-12">
+                                    <i className="ph ph-map-trifold text-6xl text-gray-400 mb-4"></i>
+                                    <h3 className="text-xl font-semibold text-gray-700 mb-2">Mapa General</h3>
+                                    <p className="text-gray-500">Esta funcionalidad estará disponible próximamente</p>
+                                </div>
+                            )}
+
+                            {activeTab === 'users' && (
+                                <div className="text-center py-12">
+                                    <i className="ph ph-users text-6xl text-gray-400 mb-4"></i>
+                                    <h3 className="text-xl font-semibold text-gray-700 mb-2">Gestión de Usuarios</h3>
+                                    <p className="text-gray-500">Esta funcionalidad estará disponible próximamente</p>
+                                </div>
+                            )}
+
+                            {activeTab === 'lora' && (
+                                <div className="text-center py-12">
+                                    <i className="ph ph-broadcast text-6xl text-gray-400 mb-4"></i>
+                                    <h3 className="text-xl font-semibold text-gray-700 mb-2">Nodos LoRa</h3>
+                                    <p className="text-gray-500">Esta funcionalidad estará disponible próximamente</p>
+                                </div>
+                            )}
                         </div>
                     </main>
                 </div>

@@ -137,3 +137,97 @@ export interface RealtimeNotification {
   read: boolean;
   actionUrl?: string;
 }
+
+// INE Validation Types for VerificaMex API
+export interface IneValidationRequest {
+  ine_front: string; // Base64 image
+  ine_back: string; // Base64 image
+  selfie: string; // Base64 image
+  model: string; // Default 'D' for auto-detection
+}
+
+export interface IneOcrData {
+  type: string;
+  subtype: string;
+  issue_country: string;
+  doc_number: string;
+  check_sum: string;
+  first_optional: string;
+  date_birth: string;
+  birth_check: string;
+  sex: string;
+  expiration_date: string;
+  nacionality: string;
+  second_optional: string;
+  check_digit: string;
+  last_name: string;
+  last_name2: string;
+  spacing: string;
+  first_name: string;
+  first_name2: string;
+}
+
+export interface DocumentData {
+  type: string;
+  name: string;
+  value: string;
+  source: string;
+}
+
+export interface DocumentVerification {
+  key: string;
+  name: string;
+  category: string;
+  categoryCode: number;
+  result: string;
+  resultCode: number;
+  output: string;
+  inputFields: Array<{
+    name: string;
+    type: string;
+    typeCode: number;
+    value: string;
+    comments: string | null;
+  }>;
+}
+
+export interface IneValidationResponse {
+  data: {
+    object: string;
+    status: boolean;
+    message: string;
+    dataOcr: IneOcrData;
+    documentInformation: {
+      documentData: DocumentData[];
+      documentVerifications: DocumentVerification[];
+    };
+  };
+  meta: {
+    include: any[];
+    custom: any[];
+  };
+}
+
+export interface IneValidationResult {
+  isValid: boolean;
+  confidence: number;
+  extractedData: {
+    fullName: string;
+    curp: string;
+    dateOfBirth: string;
+    expirationDate: string;
+    sex: string;
+    address: string;
+    documentNumber: string;
+  };
+  verifications: {
+    category: string;
+    name: string;
+    result: string;
+    confidence: string;
+  }[];
+  faceMatch: {
+    confidence: number;
+    result: string;
+  };
+}
