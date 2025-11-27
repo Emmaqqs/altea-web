@@ -355,7 +355,6 @@ function UploadStep({
   setIneBack: (value: string | null) => void;
   setSelfie: (value: string | null) => void;
   onOpenCamera: (type: 'front' | 'back' | 'selfie') => void;
-  onOpenCamera: (type: 'front' | 'back' | 'selfie') => void;
 }) {
   const canProcess = ineFront && ineBack && selfie;
 
