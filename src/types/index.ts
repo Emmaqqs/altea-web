@@ -231,3 +231,78 @@ export interface IneValidationResult {
     result: string;
   };
 }
+
+// User Authentication and Profile Types
+export interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  phoneNumber: string;
+  createdAt: string;
+  updatedAt: string;
+  ineValidation?: {
+    isValidated: boolean;
+    validatedAt?: string;
+    validationResult?: IneValidationResult;
+  };
+  profile?: {
+    fullName: string;
+    avatar?: string;
+  };
+}
+
+export interface AuthSession {
+  user: User;
+  token: string;
+  expiresAt: string;
+}
+
+export interface LoginRequest {
+  phoneNumber: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  phoneNumber: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface PhoneVerificationRequest {
+  phoneNumber: string;
+  verificationCode: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  message: string;
+  user?: User;
+  token?: string;
+  requiresVerification?: boolean;
+  verificationSent?: boolean;
+}
+
+export type RegistrationStep = 
+  | 'personal-info' 
+  | 'phone-number' 
+  | 'phone-verification' 
+  | 'password' 
+  | 'completed';
+
+export interface RegistrationState {
+  step: RegistrationStep;
+  data: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    phoneNumber: string;
+    verificationCode: string;
+    password: string;
+    confirmPassword: string;
+  };
+  errors: Record<string, string>;
+}
