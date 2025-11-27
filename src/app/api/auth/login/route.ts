@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LoginRequest, AuthResponse, User } from '@/types';
+import { normalizePhone } from '@/lib/phone';
 
 // Mock users database - In production, use a real database
 const mockUsers: User[] = [
@@ -46,8 +47,9 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    // Find user by phone number
-    const user = mockUsers.find(u => u.phoneNumber === body.phoneNumber);
+    // Find user by phone number (normalize formats)
+    const normalizedInput = normalizePhone(body.phoneNumber);
+    const user = mockUsers.find(u => normalizePhone(u.phoneNumber) === normalizedInput);
     
     if (!user) {
       return NextResponse.json({

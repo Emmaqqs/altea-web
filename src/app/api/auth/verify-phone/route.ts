@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PhoneVerificationRequest } from '@/types';
+import { normalizePhone } from '@/lib/phone';
+import { verificationCodes, verifiedPhones } from '@/lib/verificationStore';
 
-// Import verification codes from send-verification route
-// In production, this would be stored in a database
-const verificationCodes: Record<string, { code: string; expires: number }> = {};
-
-// Mock verified phone numbers storage
-const verifiedPhones = new Set(['+52 555 000 0000']); // Pre-verified for demo
+// Pre-verified demo number (normalized)
+verifiedPhones.add(normalizePhone('+52 555 000 0000'));
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,8 +17,9 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    // Get stored verification code
-    const storedVerification = verificationCodes[body.phoneNumber];
+    // Get stored verification code by normalized number
+    const normalizedInput = normalizePhone(body.phoneNumber);
+    const storedVerification = verificationCodes[normalizedInput];
     
     // For development, accept "123456" as a universal code
     const isDevelopment = process.env.NODE_ENV === 'development';
@@ -53,12 +52,12 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    // Mark phone as verified
-    verifiedPhones.add(body.phoneNumber);
+    // Mark phone as verified (normalized)
+    verifiedPhones.add(normalizedInput);
     
     // Clean up verification code
     if (storedVerification) {
-      delete verificationCodes[body.phoneNumber];
+      delete verificationCodes[normalizedInput];
     }
 
     return NextResponse.json({

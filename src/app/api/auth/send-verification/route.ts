@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-// Mock verification codes storage
-const verificationCodes: Record<string, { code: string; expires: number }> = {};
+import { verificationCodes } from '@/lib/verificationStore';
+import { normalizePhone } from '@/lib/phone';
 
 // Generate random verification code
 function generateVerificationCode(): string {
@@ -23,11 +22,12 @@ export async function POST(request: NextRequest) {
     const code = generateVerificationCode();
     const expires = Date.now() + (5 * 60 * 1000); // 5 minutes
 
-    // Store verification code
-    verificationCodes[phoneNumber] = { code, expires };
+    // Store verification code by normalized phone number
+    const normalized = normalizePhone(phoneNumber);
+    verificationCodes[normalized] = { code, expires };
 
     // In production, send actual WhatsApp message
-    console.log(`📱 Código de verificación para ${phoneNumber}: ${code}`);
+    console.log(`📱 Código de verificación para ${phoneNumber} (normalized: ${normalized}): ${code}`);
     console.log(`🔗 Simulated WhatsApp message: "Tu código de verificación para Red ALTEA es: ${code}. Este código expira en 5 minutos."`);
 
     return NextResponse.json({

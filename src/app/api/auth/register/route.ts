@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { RegisterRequest, AuthResponse, User } from '@/types';
+import { normalizePhone } from '@/lib/phone';
+import { verificationCodes, verifiedPhones } from '@/lib/verificationStore';
 
 // Mock users database - In production, use a real database
 let mockUsers: User[] = [
@@ -22,8 +24,8 @@ const mockPasswords: Record<string, string> = {
   '1': 'demo-password'
 };
 
-// Mock verified phone numbers
-const verifiedPhones = new Set(['+52 555 000 0000']);
+// Pre-verified demo number
+verifiedPhones.add(normalizePhone('+52 555 000 0000'));
 
 // Generate JWT token (mock implementation)
 function generateToken(user: User): string {
@@ -62,8 +64,9 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    // Check if phone number is already registered
-    const existingUser = mockUsers.find(u => u.phoneNumber === body.phoneNumber);
+    // Check if phone number is already registered (normalized)
+    const normalizedInput = normalizePhone(body.phoneNumber);
+    const existingUser = mockUsers.find(u => normalizePhone(u.phoneNumber) === normalizedInput);
     if (existingUser) {
       return NextResponse.json({
         success: false,
@@ -71,8 +74,8 @@ export async function POST(request: NextRequest) {
       }, { status: 409 });
     }
 
-    // Check if phone number was verified
-    if (!verifiedPhones.has(body.phoneNumber)) {
+    // Check if phone number was verified (normalized)
+    if (!verifiedPhones.has(normalizedInput)) {
       return NextResponse.json({
         success: false,
         message: 'Número de teléfono no verificado'
