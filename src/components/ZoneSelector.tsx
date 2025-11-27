@@ -102,9 +102,7 @@ export default function ZoneSelector({ initialZone = null, onZoneSave, onClose, 
             center={defaultCenter}
             zoom={13}
             style={{ height: '100%', width: '100%' }}
-            whenReady={(mapOrEvent: any) => {
-              // react-leaflet may call whenReady with the map instance or an event-like object
-              const mapInstance = (mapOrEvent && mapOrEvent.target) ? mapOrEvent.target : mapOrEvent;
+            ref={(mapInstance: any) => {
               if (mapInstance) {
                 mapRef.current = mapInstance;
                 setTimeout(() => mapInstance.invalidateSize(), 100);
