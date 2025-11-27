@@ -24,9 +24,7 @@ interface ZoneSelectorProps {
 }
 
 function MapClickHandler({ onSelect }: { onSelect: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click: (e) => onSelect(e.latlng.lat, e.latlng.lng)
-  });
+  // removed useMapEvents usage; MapClickBinder is used instead
   return null;
 }
 
