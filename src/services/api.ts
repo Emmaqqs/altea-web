@@ -206,6 +206,21 @@ let mockPendingReports: CitizenReport[] = [
     contactInfo: 'WhatsApp: +52 555 000 0000'
   },
   {
+    id: 'pending-015',
+    type: 'report',
+    position: [19.4328, -99.1335],
+    title: 'Fuga de Gas',
+    description: 'Huele mucho a gas cerca del mercado, creo que hay una fuga.',
+    timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
+    status: 'pending',
+    category: 'public_services',
+    subcategory: 'gas_leak',
+    priority: 'urgent',
+    verificationCount: 0,
+    reportedBy: '+52 55 **** 4567',
+    contactInfo: 'WhatsApp: +52 555 000 0000'
+  },
+  {
     id: 'pending-005',
     type: 'report',
     position: [19.3895, -99.1638],
