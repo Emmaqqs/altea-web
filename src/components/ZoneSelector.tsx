@@ -113,7 +113,7 @@ export default function ZoneSelector({ initialZone = null, onZoneSave, onClose, 
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-              {/*chuy joto}
+              {/*chuy jotito}
             {/* Attach click listener directly to the Leaflet map instance to avoid importing useMapEvents at module scope */}
             {isOpen && (
               <MapClickBinder mapRef={mapRef} onSelect={handleMapClick} />
