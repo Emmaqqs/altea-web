@@ -11,7 +11,7 @@ interface UserProfileProps {
 }
 
 export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, requestVIP, promoteToSuperCitizen } = useAuth();
   const [activeTab, setActiveTab] = useState<'profile' | 'ine-validation'>('profile');
   const [showIneValidation, setShowIneValidation] = useState(false);
 
@@ -95,7 +95,7 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
         {/* Content */}
         <div className="overflow-y-auto max-h-[calc(90vh-200px)]">
           {activeTab === 'profile' && (
-            <ProfileTab user={user} onLogout={logout} />
+            <ProfileTab user={user} onLogout={logout} requestVIP={requestVIP} promoteToSuperCitizen={promoteToSuperCitizen} updateUser={updateUser} />
           )}
 
           {activeTab === 'ine-validation' && (
@@ -113,7 +113,7 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
   );
 }
 
-function ProfileTab({ user, onLogout }: { user: any; onLogout: () => void }) {
+function ProfileTab({ user, onLogout, requestVIP, promoteToSuperCitizen, updateUser }: { user: any; onLogout: () => void; requestVIP?: () => Promise<any>; promoteToSuperCitizen?: () => Promise<any>; updateUser: (user: any) => void }) {
   return (
     <div className="p-6 space-y-6">
       {/* User Info Card */}
@@ -219,6 +219,52 @@ function ProfileTab({ user, onLogout }: { user: any; onLogout: () => void }) {
 
       {/* Actions */}
       <div className="border-t border-gray-200 pt-6">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h5 className="text-sm font-medium text-gray-600">Rol</h5>
+            <p className="text-sm text-gray-900">{user.role || 'Ciudadano'}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm text-gray-600">Reputación</p>
+            <p className="text-sm font-semibold">{user.reputation ?? 0}</p>
+          </div>
+        </div>
+
+        {/* Role actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+          {user.role !== 'vip' && (
+            <button
+              onClick={async () => {
+                if (!requestVIP) return;
+                await requestVIP();
+                // fetch the updated user from localStorage
+                const stored = localStorage.getItem('auth_user');
+                if (stored) updateUser(JSON.parse(stored));
+              }}
+              className="w-full bg-yellow-500 text-white py-2.5 px-4 rounded-lg hover:bg-yellow-600 transition-colors"
+            >
+              Solicitar VIP
+            </button>
+          )}
+
+          {user.role !== 'super_citizen' && (
+            <button
+              onClick={async () => {
+                if (!promoteToSuperCitizen) return;
+                const res = await promoteToSuperCitizen();
+                if (res.success) {
+                  const stored = localStorage.getItem('auth_user');
+                  if (stored) updateUser(JSON.parse(stored));
+                } else {
+                  alert(res.message);
+                }
+              }}
+              className="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-lg hover:bg-indigo-700 transition-colors"
+            >
+              Solicitar Superciudadano
+            </button>
+          )}
+        </div>
         <button
           onClick={onLogout}
           className="w-full bg-red-600 text-white py-2.5 px-4 rounded-lg hover:bg-red-700 transition-colors font-medium flex items-center justify-center"

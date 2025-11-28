@@ -250,6 +250,14 @@ export interface User {
     fullName: string;
     avatar?: string;
   };
+  // Roles and reputation
+  role?: UserRole;
+  reputation?: number; // numeric score derived from validations
+  validationCount?: number; // number of validations performed
+  subscription?: {
+    tier?: 'free' | 'vip' | 'enterprise';
+    expiresAt?: string;
+  };
 }
 
 export interface AuthSession {
@@ -305,4 +313,13 @@ export interface RegistrationState {
     confirmPassword: string;
   };
   errors: Record<string, string>;
+}
+
+// Roles and permissions
+export enum UserRole {
+  Citizen = 'citizen',
+  VIP = 'vip',
+  SuperCitizen = 'super_citizen',
+  Provider = 'provider',
+  Enterprise = 'enterprise',
 }

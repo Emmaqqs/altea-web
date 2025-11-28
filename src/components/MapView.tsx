@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { voteReport, getReportVotes } from '@/services/reportService';
+import { useAuth } from '@/components/AuthContext';
 import dynamic from 'next/dynamic';
 import { useMapEvents } from '@/hooks/useData';
 import { useCurrentLocation } from '@/hooks/useGeolocation';
@@ -186,6 +188,8 @@ export default function MapView({ height = '500px', showLegend = true }: MapView
   };
 
   // Crear contenido del popup
+  const auth = useAuth();
+
   const createPopupContent = (event: MapEvent) => {
     const baseInfo = `
       <div class="text-sm max-w-64">
@@ -220,14 +224,15 @@ export default function MapView({ height = '500px', showLegend = true }: MapView
         `;
         break;
       case 'report':
-        const report = event as any;
+        // Do not build an HTML-only string for reports; we'll handle them with React content in the Popup below
+        const r = event as any;
         specificInfo = `
           <div class="mt-2 p-2 bg-yellow-50 rounded border-l-4 border-yellow-400">
             <div class="text-xs">
-              <strong>Categoría:</strong> ${report.category}<br>
-              <strong>Prioridad:</strong> ${report.priority}<br>
-              <strong>Verificaciones:</strong> ${report.verificationCount}<br>
-              ${report.reportedBy ? `<strong>Reportado por:</strong> ${report.reportedBy}` : ''}
+              <strong>Categoría:</strong> ${r.category}<br>
+              <strong>Prioridad:</strong> ${r.priority}<br>
+              <strong>Verificaciones:</strong> ${r.verificationCount}<br>
+              ${r.reportedBy ? `<strong>Reportado por:</strong> ${r.reportedBy}` : ''}
             </div>
           </div>
         `;
@@ -421,7 +426,14 @@ export default function MapView({ height = '500px', showLegend = true }: MapView
                 icon={createIcon(event)}
               >
                 <Popup>
-                  <div dangerouslySetInnerHTML={{ __html: createPopupContent(event) }} />
+                  {event.type === 'report' ? (
+                    <ReportPopupContent event={event} auth={auth} onVote={async () => {
+                      // Only refresh the data after the vote; actual vote call performed inside the popup
+                      refetch();
+                    }} />
+                  ) : (
+                    <div dangerouslySetInnerHTML={{ __html: createPopupContent(event) }} />
+                  )}
                 </Popup>
               </Marker>
             ))}
@@ -435,6 +447,104 @@ export default function MapView({ height = '500px', showLegend = true }: MapView
             {userLocation && ` • ${allEvents.length} eventos en tu área`}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function ReportPopupContent({ event, auth, onVote }: { event: MapEvent; auth: any; onVote: (vote: 'confirm' | 'reject') => void }) {
+  const evt = event as any;
+  const [voteInfo, setVoteInfo] = useState<{ score: number; status: string; votes: Array<{ voterId: string; role: string; vote: string }> } | null>(null);
+  const [hasVoted, setHasVoted] = useState(false);
+  const [isVoting, setIsVoting] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadVotes() {
+      try {
+        const res: any = await getReportVotes(evt.id);
+        if (mounted && res.success && res.data) {
+          setVoteInfo(res.data);
+          if (auth?.user) {
+            const already = res.data.votes?.some((v: any) => v.voterId === auth.user.id);
+            setHasVoted(!!already);
+          }
+        }
+      } catch (error) {
+        // ignore
+      }
+    }
+    loadVotes();
+    return () => { mounted = false; };
+  }, [evt.id, auth?.user]);
+
+  const handleVote = async (vote: 'confirm' | 'reject') => {
+    if (!auth?.user) {
+      alert('Necesitas iniciar sesión para votar');
+      return;
+    }
+    if (hasVoted) {
+      alert('Ya has votado en este reporte');
+      return;
+    }
+    setIsVoting(true);
+    const voterId = auth.user.id;
+    const voterRole = auth.user.role || 'citizen';
+    try {
+      const res: any = await voteReport(evt.id, voterId, voterRole, vote);
+      if (res.success) {
+        // Update local vote info and disable subsequent voting
+        setVoteInfo(res.data);
+        setHasVoted(true);
+        onVote(vote);
+      } else {
+        alert(res.message || 'Error al votar');
+      }
+    } catch (err) {
+      alert('Error al votar');
+    } finally {
+      setIsVoting(false);
+    }
+  };
+
+  return (
+    <div className="text-sm max-w-64">
+      <div className="flex items-center gap-2 mb-2">
+        <strong>{evt.title}</strong>
+        <span className={`px-2 py-1 text-xs rounded-full ${evt.status === 'active' ? 'bg-green-100 text-green-800' : evt.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}`}>{evt.status}</span>
+      </div>
+      <p className="text-gray-600 mb-2">{evt.description}</p>
+      <div className="mb-2 text-xs text-gray-500">
+        <strong>Categoría:</strong> {evt.category}<br />
+        <strong>Prioridad:</strong> {evt.priority}<br />
+        <strong>Verificaciones:</strong> {evt.verificationCount}
+      </div>
+
+      {/* Vote Score and status */}
+      {voteInfo && (
+        <div className="mb-2 p-2 bg-gray-50 rounded border border-gray-200 text-xs">
+          <div className="flex items-center justify-between">
+            <div>Score: <strong>{voteInfo.score}</strong></div>
+            <div>Status: <strong>{voteInfo.status}</strong></div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <button
+          onClick={() => handleVote('confirm')}
+          disabled={isVoting || hasVoted}
+          className="flex-1 bg-green-600 text-white text-xs py-1 rounded-md hover:bg-green-700 disabled:opacity-50"
+        >
+          Confirmar
+        </button>
+        <button
+          onClick={() => handleVote('reject')}
+          disabled={isVoting || hasVoted}
+          className="flex-1 bg-red-600 text-white text-xs py-1 rounded-md hover:bg-red-700 disabled:opacity-50"
+        >
+          Rechazar
+        </button>
       </div>
     </div>
   );
