@@ -1,10 +1,17 @@
 'use client';
 
 import Script from 'next/script';
-import { useAdminStats, usePendingReports, useReportValidation } from '@/hooks/useData';
+import { useAdminStats, usePendingReports, useReportValidation, useLoRaNodes, useLoRaNodeOperations } from '@/hooks/useData';
+import { useCurrentLocation } from '@/hooks/useGeolocation';
 import { useState, useEffect } from 'react';
 import IneValidation from '@/components/IneValidation';
-import { IneValidationResult } from '@/types';
+import LoRaNodeCard from '@/components/LoRaNodeCard';
+import NodeConfigModal from '@/components/NodeConfigModal';
+import NodeStatusChart from '@/components/NodeStatusChart';
+import LoRaMapView from '@/components/LoRaMapView';
+import LocationPermission from '@/components/LocationPermission';
+import RadiusSelector from '@/components/RadiusSelector';
+import { IneValidationResult, LoRaNode, LoRaNodeWithDistance } from '@/types';
 
 export default function AdminPage() {
     const { data: adminStats, loading: statsLoading } = useAdminStats();
@@ -13,11 +20,148 @@ export default function AdminPage() {
     const [processingReports, setProcessingReports] = useState<Set<string>>(new Set());
     const [activeTab, setActiveTab] = useState<'validation' | 'ine' | 'map' | 'users' | 'lora'>('validation');
 
+    // LoRa Nodes state
+    const { nodes: loraNodes, loading: nodesLoading, refetch: refetchNodes, autoRefresh, toggleAutoRefresh } = useLoRaNodes();
+    const { createNode, updateNode, deleteNode, loading: nodeOperationLoading } = useLoRaNodeOperations();
+    const [showNodeModal, setShowNodeModal] = useState(false);
+    const [editingNode, setEditingNode] = useState<LoRaNodeWithDistance | undefined>();
+    const [selectedNode, setSelectedNode] = useState<LoRaNodeWithDistance | null>(null);
+
+    // Location state for distance calculations
+    const [userLocation, setUserLocation] = useState<{latitude: number, longitude: number, accuracy: number, timestamp: number} | null>(null);
+    const [locationLoading, setLocationLoading] = useState(false);
+    const [locationError, setLocationError] = useState<string | null>(null);
+    const [locationPermission, setLocationPermission] = useState<'prompt' | 'granted' | 'denied' | 'unavailable'>('prompt');
+    const hasLocation = !!userLocation;
+    const [manualLocation, setManualLocation] = useState<{lat: number, lng: number} | null>(null);
+    const [useManualLocation, setUseManualLocation] = useState(false);
+    const [showLocationSettings, setShowLocationSettings] = useState(false);
+    const [coverageRadius, setCoverageRadius] = useState(10); // Radio en km
+    const [showCoverageRadius, setShowCoverageRadius] = useState(false);
+
+    // Debug: Logging ubicación
+    useEffect(() => {
+        // Activar radio automáticamente cuando se obtiene ubicación
+        if (hasLocation && userLocation) {
+            setShowCoverageRadius(true);
+        } else if (!hasLocation) {
+            // Resetear filtro cuando se pierde la ubicación
+            setShowCoverageRadius(false);
+        }
+    }, [userLocation, hasLocation]);
+
     // Function to handle INE validation completion
     const handleIneValidationComplete = (result: IneValidationResult) => {
         console.log('INE validation completed:', result);
         // Here you can save the validation result to your backend
         // or perform any other actions with the validated INE data
+    };
+    
+    // LoRa Node handlers
+    const handleCreateNode = async (nodeData: Omit<LoRaNode, 'id'>) => {
+        const newNode = await createNode(nodeData);
+        if (newNode) {
+            setShowNodeModal(false);
+            refetchNodes();
+        }
+    };
+
+    const handleUpdateNode = async (nodeData: Partial<LoRaNode>) => {
+        if (!editingNode) return;
+        
+        const updatedNode = await updateNode(editingNode.id, nodeData);
+        if (updatedNode) {
+            setShowNodeModal(false);
+            setEditingNode(undefined);
+            refetchNodes();
+        }
+    };
+
+    const handleDeleteNode = async (nodeId: string) => {
+        if (confirm('¿Estás seguro de que quieres eliminar este nodo LoRa? Esta acción no se puede deshacer.')) {
+            const success = await deleteNode(nodeId);
+            if (success) {
+                refetchNodes();
+            }
+        }
+    };
+
+    const handleEditNode = (node: LoRaNodeWithDistance) => {
+        setEditingNode(node);
+        setShowNodeModal(true);
+    };
+
+    const handleViewNodeDetails = (node: LoRaNodeWithDistance) => {
+        setSelectedNode(node);
+    };
+
+    const handleSaveNode = async (nodeData: Omit<LoRaNode, 'id'> | Partial<LoRaNode>) => {
+        if (editingNode) {
+            // Es una actualización
+            await handleUpdateNode(nodeData as Partial<LoRaNode>);
+        } else {
+            // Es una creación
+            await handleCreateNode(nodeData as Omit<LoRaNode, 'id'>);
+        }
+    };
+
+    const handleCloseNodeModal = () => {
+        setShowNodeModal(false);
+        setEditingNode(undefined);
+    };
+
+    // Location and distance functions
+    const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+        const R = 6371; // Earth's radius in kilometers
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    };
+
+    const getCurrentLocation = () => {
+        const result = useManualLocation && manualLocation ? manualLocation : userLocation ? { lat: userLocation.latitude, lng: userLocation.longitude } : null;
+        return result;
+    };
+
+    const getNodesWithDistances = (): LoRaNodeWithDistance[] => {
+        const currentLoc = getCurrentLocation();
+        if (!currentLoc || !loraNodes) return loraNodes || [];
+
+        return loraNodes.map(node => ({
+            ...node,
+            distance: calculateDistance(currentLoc.lat, currentLoc.lng, node.position[0], node.position[1])
+        })).sort((a, b) => (a.distance || 0) - (b.distance || 0));
+    };
+
+    const getNodesInRadius = (): LoRaNodeWithDistance[] => {
+        const nodesWithDistances = getNodesWithDistances();
+        const currentLoc = getCurrentLocation();
+
+        if (!currentLoc || !showCoverageRadius) return nodesWithDistances;
+
+        return nodesWithDistances.filter(node => 
+            node.distance !== undefined && node.distance <= coverageRadius
+        );
+    };
+
+    const handleManualLocationChange = (lat: number, lng: number) => {
+        setManualLocation({ lat, lng });
+        setUseManualLocation(true);
+    };
+
+    const handleUseCurrentLocation = () => {
+        setUseManualLocation(false);
+        setManualLocation(null);
+    };
+
+    const handleRequestLocation = () => {
+        // El hook useCurrentLocation maneja automáticamente la solicitud de ubicación
+        // cuando se monta el componente LocationPermission
+        console.log('Solicitando ubicación...');
     };
     
     const handleValidateReport = async (reportId: string, isValid: boolean) => {
@@ -407,15 +551,380 @@ export default function AdminPage() {
                             )}
 
                             {activeTab === 'lora' && (
-                                <div className="text-center py-12">
-                                    <i className="ph ph-broadcast text-6xl text-gray-400 mb-4"></i>
-                                    <h3 className="text-xl font-semibold text-gray-700 mb-2">Nodos LoRa</h3>
-                                    <p className="text-gray-500">Esta funcionalidad estará disponible próximamente</p>
+                                <div className="space-y-6">
+                                    {/* Header con controles */}
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <h2 className="text-2xl font-bold text-slate-800">Nodos LoRa</h2>
+                                            <p className="text-slate-600">Monitoreo y gestión de la red de sensores LoRa</p>
+                                        </div>
+                                        <div className="flex items-center space-x-3">
+                                            <button
+                                                onClick={toggleAutoRefresh}
+                                                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                                    autoRefresh
+                                                        ? 'bg-green-100 text-green-700 border border-green-200'
+                                                        : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                                }`}
+                                            >
+                                                <i className={`ph ph-refresh mr-2 ${autoRefresh ? 'animate-spin' : ''}`}></i>
+                                                {autoRefresh ? 'Auto-refresco ON' : 'Auto-refresco OFF'}
+                                            </button>
+                                            <button
+                                                onClick={() => setShowNodeModal(true)}
+                                                className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                                            >
+                                                <i className="ph ph-plus mr-2"></i>
+                                                Agregar Nodo
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Estadísticas */}
+                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                        <div className="bg-white p-4 rounded-xl border border-slate-200">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="text-sm text-slate-600">Total Nodos</p>
+                                                    <p className="text-2xl font-bold text-slate-800">
+                                                        {nodesLoading ? '...' : loraNodes?.length || 0}
+                                                    </p>
+                                                </div>
+                                                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                                    <i className="ph ph-broadcast text-blue-600"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-white p-4 rounded-xl border border-slate-200">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="text-sm text-slate-600">En Línea</p>
+                                                    <p className="text-2xl font-bold text-green-600">
+                                                        {nodesLoading ? '...' : loraNodes?.filter(n => n.status === 'online').length || 0}
+                                                    </p>
+                                                </div>
+                                                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                                    <i className="ph ph-wifi-high text-green-600"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-white p-4 rounded-xl border border-slate-200">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="text-sm text-slate-600">Fuera de Línea</p>
+                                                    <p className="text-2xl font-bold text-red-600">
+                                                        {nodesLoading ? '...' : loraNodes?.filter(n => n.status === 'offline').length || 0}
+                                                    </p>
+                                                </div>
+                                                <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                                                    <i className="ph ph-wifi-slash text-red-600"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-white p-4 rounded-xl border border-slate-200">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="text-sm text-slate-600">Batería Promedio</p>
+                                                    <p className="text-2xl font-bold text-slate-800">
+                                                        {nodesLoading ? '...' : loraNodes?.length ?
+                                                            Math.round(loraNodes.reduce((sum, n) => sum + n.batteryLevel, 0) / loraNodes.length) : 0}%
+                                                    </p>
+                                                </div>
+                                                <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
+                                                    <i className="ph ph-battery-high text-yellow-600"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                  
+
+                                    {/* Lista de Nodos */}
+                                    <div className="bg-white rounded-xl border border-slate-200 p-6">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h3 className="text-lg font-semibold text-slate-800">
+                                                Lista de Nodos ({getNodesInRadius().length}{showCoverageRadius ? ` de ${loraNodes?.length || 0}` : ''})
+                                            </h3>
+                                            <div className="flex items-center space-x-2 text-sm text-slate-600">
+                                                {showCoverageRadius && (
+                                                    <div className="flex items-center space-x-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-medium border border-blue-200">
+                                                        <i className="ph ph-circle"></i>
+                                                        <span>Radio {coverageRadius}km activo</span>
+                                                        <button
+                                                            onClick={() => setShowCoverageRadius(false)}
+                                                            className="ml-1 hover:bg-blue-100 rounded-full p-0.5"
+                                                            title="Desactivar filtro por radio"
+                                                        >
+                                                            <i className="ph ph-x text-xs"></i>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                                <i className="ph ph-info text-indigo-500"></i>
+                                                <span>Haz clic en un nodo para ver detalles</span>
+                                            </div>
+                                        </div>
+
+                                        {nodesLoading ? (
+                                            <div className="space-y-4">
+                                                {[...Array(3)].map((_, i) => (
+                                                    <div key={i} className="animate-pulse">
+                                                        <div className="h-32 bg-slate-200 rounded-lg"></div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : loraNodes?.length ? (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                        {getNodesInRadius().map(node => (
+                                                    <LoRaNodeCard
+                                                        key={node.id}
+                                                        node={node}
+                                                        onEdit={handleEditNode}
+                                                        onDelete={handleDeleteNode}
+                                                        onViewDetails={handleViewNodeDetails}
+                                                    />
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-12">
+                                                <i className="ph ph-broadcast text-4xl text-slate-400 mb-4"></i>
+                                                <h4 className="text-lg font-medium text-slate-600 mb-2">No hay nodos LoRa</h4>
+                                                <p className="text-slate-500 mb-4">Comienza agregando tu primer nodo a la red</p>
+                                                <button
+                                                    onClick={() => setShowNodeModal(true)}
+                                                    className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                                                >
+                                                    <i className="ph ph-plus mr-2"></i>
+                                                    Agregar Primer Nodo
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                          {/* Configuración de Ubicación y Radio */}
+                                    <div className="bg-white rounded-xl border border-slate-200 p-6">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h3 className="text-lg font-semibold text-slate-800">Configuración de Ubicación</h3>
+                                            {hasLocation && (
+                                                <button
+                                                    onClick={() => setShowCoverageRadius(!showCoverageRadius)}
+                                                    className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                                                        showCoverageRadius
+                                                            ? 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                                    }`}
+                                                    title={showCoverageRadius ? 'Ocultar radio en el mapa' : 'Mostrar radio en el mapa'}
+                                                >
+                                                    <i className={`ph ph-circle mr-1 ${showCoverageRadius ? 'text-blue-600' : 'text-slate-400'}`}></i>
+                                                    {showCoverageRadius ? 'Radio Visible' : 'Radio Oculto'}
+                                                </button>
+                                            )}
+                                        </div>
+                                        <div className="space-y-4">
+                                            <LocationPermission
+                                                onLocationGranted={(location) => {
+                                                    console.log('✅ Ubicación concedida por GPS:', location);
+                                                    setUserLocation({
+                                                        latitude: location.latitude,
+                                                        longitude: location.longitude,
+                                                        accuracy: 10, // Valor por defecto
+                                                        timestamp: Date.now()
+                                                    });
+                                                    setLocationPermission('granted');
+                                                    setLocationLoading(false);
+                                                    setLocationError(null);
+                                                }}
+                                                onLocationDenied={() => {
+                                                    console.log('❌ Ubicación denegada');
+                                                    setLocationPermission('denied');
+                                                    setLocationLoading(false);
+                                                    setUserLocation(null);
+                                                    setShowCoverageRadius(false);
+                                                }}
+                                                contextTitle="Ubicación de Nodos LoRa activada"
+                                                contextMessage={`Mostrando nodos LoRa en un radio de ${coverageRadius} km de tu ubicación`}
+                                                showRadiusInfo={true}
+                                            />
+                                            <RadiusSelector
+                                                currentRadius={coverageRadius}
+                                                onRadiusChange={(radius) => {
+                                                    setCoverageRadius(radius);
+                                                    console.log('Radio cambiado a:', radius);
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                    {/* Mapa de Nodos LoRa */}
+                                    {loraNodes && loraNodes.length > 0 && (
+                                        <LoRaMapView
+                                            nodes={getNodesInRadius()}
+                                            height="500px"
+                                            onNodeSelect={setSelectedNode}
+                                            selectedNodeId={selectedNode?.id}
+                                            userLocation={getCurrentLocation()}
+                                            radius={coverageRadius}
+                                            showRadius={showCoverageRadius}
+                                            onToggleRadius={() => setShowCoverageRadius(!showCoverageRadius)}
+                                        />
+                                    )}
+
+                                    {/* Detalles del Nodo Seleccionado */}
+                                    {selectedNode && (
+                                        <div className="bg-white rounded-xl border border-slate-200 p-6">
+                                            <div className="flex items-center justify-between mb-6">
+                                                <div>
+                                                    <h3 className="text-xl font-semibold text-slate-800">
+                                                        Detalles del Nodo: {selectedNode.id}
+                                                    </h3>
+                                                    <p className="text-sm text-slate-600 mt-1">
+                                                        Información completa y métricas del sensor LoRa
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center space-x-3">
+                                                    <button
+                                                        onClick={() => handleEditNode(selectedNode)}
+                                                        className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm"
+                                                    >
+                                                        <i className="ph ph-pencil mr-2"></i>
+                                                        Editar Nodo
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteNode(selectedNode.id)}
+                                                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
+                                                    >
+                                                        <i className="ph ph-trash mr-2"></i>
+                                                        Eliminar
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setSelectedNode(null)}
+                                                        className="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                                                        title="Cerrar detalles"
+                                                    >
+                                                        <i className="ph ph-x"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                                {/* Información Principal */}
+                                                <div className="lg:col-span-2 space-y-6">
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                        <div className="bg-slate-50 p-4 rounded-lg">
+                                                            <div className="flex items-center justify-between mb-2">
+                                                                <span className="text-sm font-medium text-slate-600">Estado</span>
+                                                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                                    selectedNode.status === 'online' ? 'bg-green-100 text-green-700' :
+                                                                    selectedNode.status === 'offline' ? 'bg-red-100 text-red-700' :
+                                                                    'bg-yellow-100 text-yellow-700'
+                                                                }`}>
+                                                                    {selectedNode.status === 'online' ? 'En línea' :
+                                                                     selectedNode.status === 'offline' ? 'Fuera de línea' : 'Mantenimiento'}
+                                                                </span>
+                                                            </div>
+                                                            <div className="flex items-center">
+                                                                <i className={`ph ph-wifi-high text-lg mr-2 ${
+                                                                    selectedNode.status === 'online' ? 'text-green-500' :
+                                                                    selectedNode.status === 'offline' ? 'text-red-500' : 'text-yellow-500'
+                                                                }`}></i>
+                                                                <span className="text-sm text-slate-700">
+                                                                    Última conexión: {new Date(selectedNode.lastSeen).toLocaleString('es-MX')}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="bg-slate-50 p-4 rounded-lg">
+                                                            <div className="flex items-center justify-between mb-2">
+                                                                <span className="text-sm font-medium text-slate-600">Batería</span>
+                                                                <span className="text-sm font-bold text-slate-800">{selectedNode.batteryLevel}%</span>
+                                                            </div>
+                                                            <div className="w-full bg-slate-200 rounded-full h-2">
+                                                                <div
+                                                                    className={`h-2 rounded-full transition-all duration-300 ${
+                                                                        selectedNode.batteryLevel > 50 ? 'bg-green-500' :
+                                                                        selectedNode.batteryLevel > 20 ? 'bg-yellow-500' : 'bg-red-500'
+                                                                    }`}
+                                                                    style={{ width: `${selectedNode.batteryLevel}%` }}
+                                                                ></div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="bg-slate-50 p-4 rounded-lg">
+                                                            <div className="flex items-center justify-between mb-2">
+                                                                <span className="text-sm font-medium text-slate-600">Sensores</span>
+                                                                <span className="text-sm font-bold text-slate-800">{selectedNode.sensors.length}</span>
+                                                            </div>
+                                                            <div className="flex flex-wrap gap-1">
+                                                                {selectedNode.sensors.slice(0, 3).map(sensor => (
+                                                                    <span
+                                                                        key={sensor.id}
+                                                                        className="px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-xs"
+                                                                    >
+                                                                        {sensor.type === 'flood' ? '🌊 Inundación' :
+                                                                         sensor.type === 'air_quality' ? '💨 Calidad Aire' :
+                                                                         sensor.type === 'earthquake' ? '🌋 Sismo' :
+                                                                         sensor.type === 'fire' ? '🔥 Incendio' : sensor.type}
+                                                                    </span>
+                                                                ))}
+                                                                {selectedNode.sensors.length > 3 && (
+                                                                    <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs">
+                                                                        +{selectedNode.sensors.length - 3} más
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="bg-slate-50 p-4 rounded-lg">
+                                                            <div className="flex items-center justify-between mb-2">
+                                                                <span className="text-sm font-medium text-slate-600">Ubicación</span>
+                                                            </div>
+                                                            <div className="text-sm text-slate-700">
+                                                                <div>Lat: {selectedNode.position[0].toFixed(6)}</div>
+                                                                <div>Lng: {selectedNode.position[1].toFixed(6)}</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Configuración */}
+                                                    <div className="bg-slate-50 p-4 rounded-lg">
+                                                        <h4 className="text-sm font-medium text-slate-600 mb-3">Configuración del Nodo</h4>
+                                                        <div className="grid grid-cols-2 gap-4 text-sm">
+                                                            <div>
+                                                                <span className="text-slate-500">Umbral de alerta:</span>
+                                                                <div className="font-medium text-slate-800">{selectedNode.config.threshold}</div>
+                                                            </div>
+                                                            <div>
+                                                                <span className="text-slate-500">Intervalo transmisión:</span>
+                                                                <div className="font-medium text-slate-800">{selectedNode.config.interval} min</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Gráfico de Estado */}
+                                                <div className="lg:col-span-1">
+                                                    <NodeStatusChart
+                                                        nodeId={selectedNode.id}
+                                                        sensorId={selectedNode.sensors[0]?.id}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
                     </main>
                 </div>
+
+                {/* Modal para configuración de nodos LoRa */}
+                <NodeConfigModal
+                    isOpen={showNodeModal}
+                    onClose={handleCloseNodeModal}
+                    onSave={handleSaveNode}
+                    node={editingNode}
+                    loading={nodeOperationLoading}
+                />
             </div>
         </>
     );

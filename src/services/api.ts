@@ -6,7 +6,8 @@ import {
   DashboardStats, 
   SensorConfig,
   ApiResponse,
-  MapFilters 
+  MapFilters,
+  LoRaNode
 } from '@/types';
 
 // Función para calcular distancia entre dos puntos geográficos usando la fórmula de Haversine
@@ -319,6 +320,142 @@ const mockNeighborHelp: NeighborHelp[] = [
     fulfilled: false,
     reportedBy: 'Pedro Castillo',
     contactInfo: 'WhatsApp: 55-4444-3333'
+  }
+];
+
+// Datos mock para nodos LoRa
+const mockLoRaNodes: LoRaNode[] = [
+  {
+    id: 'LORA-001',
+    position: [19.4155, -99.1034], // Xochimilco
+    status: 'online',
+    lastSeen: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // hace 5 min
+    batteryLevel: 85,
+    sensors: [
+      {
+        id: 'FLOOD-XOCH-01',
+        name: 'Canal Nacional - Xochimilco',
+        type: 'flood',
+        position: [19.4155, -99.1034],
+        isOnline: true,
+        lastReading: {
+          value: 3.2,
+          unit: 'metros',
+          timestamp: new Date(Date.now() - 5 * 60 * 1000).toISOString()
+        },
+        thresholds: {
+          low: 0.8,
+          medium: 1.5,
+          high: 2.5,
+          critical: 3.0
+        },
+        batteryLevel: 85,
+        signalStrength: 92
+      }
+    ],
+    config: {
+      threshold: 2.5,
+      interval: 15
+    }
+  },
+  {
+    id: 'LORA-002',
+    position: [19.2836, -99.2076], // Tlalpan
+    status: 'online',
+    lastSeen: new Date(Date.now() - 2 * 60 * 1000).toISOString(), // hace 2 min
+    batteryLevel: 78,
+    sensors: [
+      {
+        id: 'FLOOD-TLA-02',
+        name: 'Río Magdalena - Tlalpan',
+        type: 'flood',
+        position: [19.2836, -99.2076],
+        isOnline: true,
+        lastReading: {
+          value: 1.8,
+          unit: 'metros',
+          timestamp: new Date(Date.now() - 2 * 60 * 1000).toISOString()
+        },
+        thresholds: {
+          low: 0.5,
+          medium: 1.0,
+          high: 1.5,
+          critical: 2.0
+        },
+        batteryLevel: 78,
+        signalStrength: 85
+      }
+    ],
+    config: {
+      threshold: 1.5,
+      interval: 10
+    }
+  },
+  {
+    id: 'LORA-003',
+    position: [19.4069, -99.1716], // Condesa
+    status: 'maintenance',
+    lastSeen: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // hace 2 horas
+    batteryLevel: 12,
+    sensors: [
+      {
+        id: 'AIRQ-CON-01',
+        name: 'Calidad del Aire - Condesa',
+        type: 'air_quality',
+        position: [19.4069, -99.1716],
+        isOnline: false,
+        lastReading: {
+          value: 45,
+          unit: 'PM2.5',
+          timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+        },
+        thresholds: {
+          low: 10,
+          medium: 25,
+          high: 50,
+          critical: 100
+        },
+        batteryLevel: 12,
+        signalStrength: 45
+      }
+    ],
+    config: {
+      threshold: 50,
+      interval: 30
+    }
+  },
+  {
+    id: 'LORA-004',
+    position: [19.3592, -99.1758], // Narvarte
+    status: 'offline',
+    lastSeen: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // hace 24 horas
+    batteryLevel: 0,
+    sensors: [
+      {
+        id: 'EARTH-NAR-01',
+        name: 'Sismógrafo - Narvarte',
+        type: 'earthquake',
+        position: [19.3592, -99.1758],
+        isOnline: false,
+        lastReading: {
+          value: 0,
+          unit: 'magnitud',
+          timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+        },
+        thresholds: {
+          low: 2.0,
+          medium: 4.0,
+          high: 6.0,
+          critical: 7.0
+        },
+        batteryLevel: 0,
+        signalStrength: 0
+      }
+    ],
+    config: {
+      threshold: 4.0,
+      interval: 5
+    }
   }
 ];
 
@@ -687,6 +824,139 @@ export class AlteaApiService {
       success: true,
       data: events,
       timestamp: new Date().toISOString()
+    };
+  }
+
+  // === MÉTODOS PARA NODOS LoRa ===
+
+  // Obtener todos los nodos LoRa
+  async getLoRaNodes(): Promise<ApiResponse<LoRaNode[]>> {
+    await simulateNetworkDelay();
+    
+    return {
+      success: true,
+      data: mockLoRaNodes,
+      timestamp: new Date().toISOString(),
+      message: `${mockLoRaNodes.length} nodos LoRa encontrados`
+    };
+  }
+
+  // Obtener un nodo LoRa específico
+  async getLoRaNode(id: string): Promise<ApiResponse<LoRaNode | null>> {
+    await simulateNetworkDelay();
+    
+    const node = mockLoRaNodes.find(n => n.id === id);
+    
+    return {
+      success: true,
+      data: node || null,
+      timestamp: new Date().toISOString(),
+      message: node ? 'Nodo encontrado' : 'Nodo no encontrado'
+    };
+  }
+
+  // Crear un nuevo nodo LoRa
+  async createLoRaNode(node: Omit<LoRaNode, 'id'>): Promise<ApiResponse<LoRaNode>> {
+    await simulateNetworkDelay(1200);
+    
+    const newNode: LoRaNode = {
+      ...node,
+      id: `LORA-${String(mockLoRaNodes.length + 1).padStart(3, '0')}`
+    };
+    
+    mockLoRaNodes.push(newNode);
+    
+    return {
+      success: true,
+      data: newNode,
+      timestamp: new Date().toISOString(),
+      message: 'Nodo LoRa creado exitosamente'
+    };
+  }
+
+  // Actualizar un nodo LoRa
+  async updateLoRaNode(id: string, updates: Partial<LoRaNode>): Promise<ApiResponse<LoRaNode | null>> {
+    await simulateNetworkDelay();
+    
+    const nodeIndex = mockLoRaNodes.findIndex(n => n.id === id);
+    if (nodeIndex === -1) {
+      return {
+        success: false,
+        data: null,
+        timestamp: new Date().toISOString(),
+        message: 'Nodo no encontrado'
+      };
+    }
+    
+    mockLoRaNodes[nodeIndex] = { ...mockLoRaNodes[nodeIndex], ...updates };
+    
+    return {
+      success: true,
+      data: mockLoRaNodes[nodeIndex],
+      timestamp: new Date().toISOString(),
+      message: 'Nodo LoRa actualizado exitosamente'
+    };
+  }
+
+  // Eliminar un nodo LoRa
+  async deleteLoRaNode(id: string): Promise<ApiResponse<boolean>> {
+    await simulateNetworkDelay();
+    
+    const nodeIndex = mockLoRaNodes.findIndex(n => n.id === id);
+    if (nodeIndex === -1) {
+      return {
+        success: false,
+        data: false,
+        timestamp: new Date().toISOString(),
+        message: 'Nodo no encontrado'
+      };
+    }
+    
+    mockLoRaNodes.splice(nodeIndex, 1);
+    
+    return {
+      success: true,
+      data: true,
+      timestamp: new Date().toISOString(),
+      message: 'Nodo LoRa eliminado exitosamente'
+    };
+  }
+
+  // Obtener datos históricos de un nodo LoRa
+  async getLoRaNodeData(id: string, hours: number = 24): Promise<ApiResponse<any[]>> {
+    await simulateNetworkDelay();
+    
+    const node = mockLoRaNodes.find(n => n.id === id);
+    if (!node) {
+      return {
+        success: false,
+        data: [],
+        timestamp: new Date().toISOString(),
+        message: 'Nodo no encontrado'
+      };
+    }
+    
+    // Simular datos históricos
+    const data: any[] = [];
+    const now = Date.now();
+    for (let i = hours; i >= 0; i--) {
+      const timestamp = new Date(now - i * 60 * 60 * 1000);
+      node.sensors.forEach(sensor => {
+        data.push({
+          timestamp: timestamp.toISOString(),
+          sensorId: sensor.id,
+          value: sensor.lastReading.value + (Math.random() - 0.5) * 0.5, // variación pequeña
+          unit: sensor.lastReading.unit,
+          batteryLevel: Math.max(0, node.batteryLevel - Math.random() * 5)
+        });
+      });
+    }
+    
+    return {
+      success: true,
+      data,
+      timestamp: new Date().toISOString(),
+      message: `${data.length} registros de datos encontrados`
     };
   }
 }

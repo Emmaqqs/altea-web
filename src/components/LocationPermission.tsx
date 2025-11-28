@@ -14,14 +14,21 @@ interface LocationPermissionProps {
   onLocationGranted?: (location: { latitude: number; longitude: number }) => void;
   onLocationDenied?: () => void;
   className?: string;
+  contextTitle?: string;
+  contextMessage?: string;
+  showRadiusInfo?: boolean;
 }
 
 export default function LocationPermission({ 
   onLocationGranted, 
   onLocationDenied, 
-  className = '' 
+  className = '',
+  contextTitle = "Ubicación activada",
+  contextMessage = "Mostrando contenido relevante en un radio de tu ubicación",
+  showRadiusInfo = true
 }: LocationPermissionProps) {
   const [showLocationCorrection, setShowLocationCorrection] = useState(false);
+  const [locationGrantedCalled, setLocationGrantedCalled] = useState(false);
   
   // Debug para el modal
   useEffect(() => {
@@ -44,8 +51,10 @@ export default function LocationPermission({
     // Actualizar el estado del hook
     setManualLocation(newLocation);
     
-    // Llamar callback si existe
-    if (onLocationGranted) {
+    // Marcar que se ha concedido ubicación y llamar callback si existe
+    if (onLocationGranted && !locationGrantedCalled) {
+      console.log('📍 LocationPermission: Llamando onLocationGranted desde handleLocationUpdate');
+      setLocationGrantedCalled(true);
       onLocationGranted({
         latitude: newLocation.latitude,
         longitude: newLocation.longitude
@@ -55,19 +64,29 @@ export default function LocationPermission({
 
   // Llamar callbacks cuando cambie el estado
   React.useEffect(() => {
-    if (location && onLocationGranted) {
+    if (location && onLocationGranted && !locationGrantedCalled) {
+      console.log('📍 LocationPermission: Llamando onLocationGranted por primera vez');
+      setLocationGrantedCalled(true);
       onLocationGranted({
         latitude: location.latitude,
         longitude: location.longitude
       });
     }
-  }, [location, onLocationGranted]);
+  }, [location, onLocationGranted, locationGrantedCalled]);
 
   React.useEffect(() => {
     if (permission === 'denied' && onLocationDenied) {
       onLocationDenied();
     }
   }, [permission, onLocationDenied]);
+
+  // Resetear el estado cuando se pierde la ubicación
+  React.useEffect(() => {
+    if (!hasLocation && locationGrantedCalled) {
+      console.log('📍 LocationPermission: Reseteando estado de ubicación concedida');
+      setLocationGrantedCalled(false);
+    }
+  }, [hasLocation, locationGrantedCalled]);
 
   // Si ya tenemos ubicación, mostrar información
   if (hasLocation && location) {
@@ -81,10 +100,10 @@ export default function LocationPermission({
           </div>
           <div className="ml-3">
             <h3 className="text-sm font-medium text-green-800">
-              Ubicación activada
+              {contextTitle}
             </h3>
             <div className="mt-1 text-sm text-green-700">
-              <p>Mostrando eventos en un radio de 10 km de tu ubicación</p>
+              <p>{contextMessage}</p>
               <p className="text-xs mt-1">
                 Precisión: ±{Math.round(location.accuracy)}m
               </p>

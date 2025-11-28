@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { 
   MapEvent, 
   DashboardStats, 
@@ -6,7 +6,8 @@ import {
   SensorAlert,
   CitizenReport,
   NeighborHelp,
-  MapFilters 
+  MapFilters,
+  LoRaNode
 } from '@/types';
 import { alteaApi } from '@/services/api';
 
@@ -300,11 +301,12 @@ export function useCreateCitizenReport() {
 
 // Hook para manejo de filtros del mapa
 export function useMapFilters() {
+  const nowRef = useRef(Date.now()); // Almacenar timestamp inicial
   const [filters, setFilters] = useState<MapFilters>({
     types: ['alert', 'report', 'help'],
     status: ['active', 'pending'],
     dateRange: {
-      from: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // últimos 7 días
+      from: new Date(nowRef.current - 7 * 24 * 60 * 60 * 1000).toISOString(), // últimos 7 días
       to: new Date().toISOString()
     }
   });
@@ -314,11 +316,12 @@ export function useMapFilters() {
   }, []);
 
   const resetFilters = useCallback(() => {
+    const currentNow = Date.now();
     setFilters({
       types: ['alert', 'report', 'help'],
       status: ['active', 'pending'],
       dateRange: {
-        from: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+        from: new Date(currentNow - 7 * 24 * 60 * 60 * 1000).toISOString(),
         to: new Date().toISOString()
       }
     });
@@ -375,5 +378,132 @@ export function useRealtimeNotifications() {
     unreadCount,
     markAsRead,
     markAllAsRead
+  };
+}
+
+// === HOOKS PARA NODOS LoRa ===
+
+// Hook para obtener todos los nodos LoRa
+export function useLoRaNodes() {
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const { data, loading, error, lastFetch, refetch } = useAsyncData<LoRaNode[]>(
+    () => alteaApi.getLoRaNodes(),
+    []
+  );
+
+  // Auto-refresh cada 30 segundos para monitoreo en tiempo real
+  useEffect(() => {
+    if (autoRefresh && !loading) {
+      intervalRef.current = setInterval(() => {
+        refetch();
+      }, 30000);
+
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+        }
+      };
+    }
+  }, [autoRefresh, loading, refetch]);
+
+  const toggleAutoRefresh = useCallback(() => {
+    setAutoRefresh(prev => !prev);
+  }, []);
+
+  return {
+    nodes: data,
+    loading,
+    error,
+    lastFetch,
+    refetch,
+    autoRefresh,
+    toggleAutoRefresh
+  };
+}
+
+// Hook para obtener un nodo LoRa específico
+export function useLoRaNode(id: string) {
+  return useAsyncData<LoRaNode | null>(
+    () => alteaApi.getLoRaNode(id),
+    [id]
+  );
+}
+
+// Hook para obtener datos históricos de un nodo LoRa
+export function useLoRaNodeData(id: string, hours: number = 24) {
+  return useAsyncData(
+    () => alteaApi.getLoRaNodeData(id, hours),
+    [id, hours]
+  );
+}
+
+// Hook para operaciones CRUD de nodos LoRa
+export function useLoRaNodeOperations() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const createNode = useCallback(async (node: Omit<LoRaNode, 'id'>): Promise<LoRaNode | null> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await alteaApi.createLoRaNode(node);
+      if (response.success) {
+        return response.data;
+      } else {
+        setError(response.error || 'Error al crear nodo');
+        return null;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error de conexión');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const updateNode = useCallback(async (id: string, updates: Partial<LoRaNode>): Promise<LoRaNode | null> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await alteaApi.updateLoRaNode(id, updates);
+      if (response.success) {
+        return response.data;
+      } else {
+        setError(response.message || 'Error al actualizar nodo');
+        return null;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error de conexión');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const deleteNode = useCallback(async (id: string): Promise<boolean> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await alteaApi.deleteLoRaNode(id);
+      return response.success;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error de conexión');
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    createNode,
+    updateNode,
+    deleteNode,
+    loading,
+    error
   };
 }
