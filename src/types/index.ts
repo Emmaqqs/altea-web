@@ -232,7 +232,11 @@ export interface IneValidationResult {
   };
 }
 
-// Tipos para nodos LoRa
+// =============================================
+// AQUÍ ESTABA EL CONFLICTO - VERSIÓN CORREGIDA
+// =============================================
+
+// 1. Tipos para nodos LoRa (Solo una vez)
 export interface LoRaNode {
   id: string;
   position: [number, number]; // [lat, lng]
@@ -246,10 +250,11 @@ export interface LoRaNode {
   };
 }
 
-// Tipo extendido para nodos LoRa con distancia calculada
 export interface LoRaNodeWithDistance extends LoRaNode {
   distance?: number; // distancia en kilómetros desde la ubicación del usuario
-// User Authentication and Profile Types
+}
+
+// 2. Tipos de Autenticación y Usuario (Restaurados)
 export interface User {
   id: string;
   firstName: string;

@@ -90,7 +90,7 @@ export default function ZoneSelector({ initialZone = null, onZoneSave, onClose, 
               <>Centro: {center.lat.toFixed(5)}, {center.lng.toFixed(5)}</>
             ) : (
               'Haz clic en el mapa para establecer el centro de la zona.'
-            )}
+            )} 
           </div>
           <div className="flex items-center gap-2">
             <RadiusSelector currentRadius={radiusKm} onRadiusChange={setRadiusKm} className="min-w-[140px]" />
@@ -113,7 +113,7 @@ export default function ZoneSelector({ initialZone = null, onZoneSave, onClose, 
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-
+              {/*chuy joto}
             {/* Attach click listener directly to the Leaflet map instance to avoid importing useMapEvents at module scope */}
             {isOpen && (
               <MapClickBinder mapRef={mapRef} onSelect={handleMapClick} />
