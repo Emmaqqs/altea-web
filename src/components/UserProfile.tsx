@@ -4,6 +4,48 @@ import { useState, useCallback } from 'react';
 import { useAuth } from '@/components/AuthContext';
 import { IneValidationResult } from '@/types';
 import IneValidation from './IneValidation';
+import ZoneSelector from './ZoneSelector';
+
+// Datos mock para las zonas del usuario
+const mockUserZones = [
+  {
+    id: '1',
+    name: 'Mi Casa',
+    center: { lat: 19.4326, lng: -99.1332 },
+    radiusKm: 2,
+    isActive: true,
+    createdAt: '2024-01-15T10:30:00Z',
+    alerts: 5
+  },
+  {
+    id: '2',
+    name: 'Trabajo',
+    center: { lat: 19.4284, lng: -99.1276 },
+    radiusKm: 1.5,
+    isActive: true,
+    createdAt: '2024-01-20T14:20:00Z',
+    alerts: 2
+  },
+  {
+    id: '3',
+    name: 'Casa de los Padres',
+    center: { lat: 19.4400, lng: -99.1400 },
+    radiusKm: 3,
+    isActive: false,
+    createdAt: '2024-02-01T09:15:00Z',
+    alerts: 0
+  }
+];
+
+interface Zone {
+  id: string;
+  name: string;
+  center: { lat: number; lng: number };
+  radiusKm: number;
+  isActive: boolean;
+  createdAt: string;
+  alerts: number;
+}
 
 interface UserProfileProps {
   isOpen: boolean;
@@ -11,9 +53,12 @@ interface UserProfileProps {
 }
 
 export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
-  const { user, updateUser, logout, requestVIP, promoteToSuperCitizen } = useAuth();
-  const [activeTab, setActiveTab] = useState<'profile' | 'ine-validation'>('profile');
+  const { user, updateUser, logout } = useAuth();
+  const [activeTab, setActiveTab] = useState<'profile' | 'ine-validation' | 'zones'>('profile');
   const [showIneValidation, setShowIneValidation] = useState(false);
+  const [zones, setZones] = useState<Zone[]>(mockUserZones);
+  const [showZoneSelector, setShowZoneSelector] = useState(false);
+  const [editingZone, setEditingZone] = useState<Zone | null>(null);
 
   const handleIneValidationComplete = useCallback((result: IneValidationResult) => {
     if (user) {
@@ -31,6 +76,46 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
       setActiveTab('profile');
     }
   }, [user, updateUser]);
+
+  const handleZoneSave = useCallback((zoneData: { center: { lat: number; lng: number }; radiusKm: number }) => {
+    if (editingZone) {
+      // Editar zona existente
+      setZones(prev => prev.map(z => 
+        z.id === editingZone.id 
+          ? { ...z, center: zoneData.center, radiusKm: zoneData.radiusKm }
+          : z
+      ));
+    } else {
+      // Crear nueva zona
+      const newZone: Zone = {
+        id: Date.now().toString(),
+        name: `Zona ${zones.length + 1}`,
+        center: zoneData.center,
+        radiusKm: zoneData.radiusKm,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        alerts: 0
+      };
+      setZones(prev => [...prev, newZone]);
+    }
+    setShowZoneSelector(false);
+    setEditingZone(null);
+  }, [editingZone, zones.length]);
+
+  const handleEditZone = useCallback((zone: Zone) => {
+    setEditingZone(zone);
+    setShowZoneSelector(true);
+  }, []);
+
+  const handleDeleteZone = useCallback((zoneId: string) => {
+    setZones(prev => prev.filter(z => z.id !== zoneId));
+  }, []);
+
+  const handleToggleZone = useCallback((zoneId: string) => {
+    setZones(prev => prev.map(z => 
+      z.id === zoneId ? { ...z, isActive: !z.isActive } : z
+    ));
+  }, []);
 
   const formatDate = (dateStr: string) => {
     return new Date(dateStr).toLocaleDateString('es-MX', {
@@ -73,7 +158,18 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
               }`}
             >
               <i className="ph ph-user mr-2"></i>
-              Información Personal
+              Mi Perfil
+            </button>
+            <button
+              onClick={() => setActiveTab('zones')}
+              className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
+                activeTab === 'zones'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <i className="ph ph-map-pin mr-2"></i>
+              Mis Zonas ({zones.filter(z => z.isActive).length})
             </button>
             <button
               onClick={() => setActiveTab('ine-validation')}
@@ -95,7 +191,20 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
         {/* Content */}
         <div className="overflow-y-auto max-h-[calc(90vh-200px)]">
           {activeTab === 'profile' && (
-            <ProfileTab user={user} onLogout={logout} requestVIP={requestVIP} promoteToSuperCitizen={promoteToSuperCitizen} updateUser={updateUser} />
+            <ProfileTab user={user} onLogout={logout} updateUser={updateUser} />
+          )}
+
+          {activeTab === 'zones' && (
+            <ZonesTab 
+              zones={zones}
+              onAddZone={() => {
+                setEditingZone(null);
+                setShowZoneSelector(true);
+              }}
+              onEditZone={handleEditZone}
+              onDeleteZone={handleDeleteZone}
+              onToggleZone={handleToggleZone}
+            />
           )}
 
           {activeTab === 'ine-validation' && (
@@ -109,11 +218,27 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
           )}
         </div>
       </div>
+
+      {/* Zone Selector Modal */}
+      {showZoneSelector && (
+        <ZoneSelector
+          isOpen={true}
+          onClose={() => {
+            setShowZoneSelector(false);
+            setEditingZone(null);
+          }}
+          onZoneSave={handleZoneSave}
+          initialZone={editingZone ? {
+            center: editingZone.center,
+            radiusKm: editingZone.radiusKm
+          } : null}
+        />
+      )}
     </div>
   );
 }
 
-function ProfileTab({ user, onLogout, requestVIP, promoteToSuperCitizen, updateUser }: { user: any; onLogout: () => void; requestVIP?: () => Promise<any>; promoteToSuperCitizen?: () => Promise<any>; updateUser: (user: any) => void }) {
+function ProfileTab({ user, onLogout, updateUser }: { user: any; onLogout: () => void; updateUser: (user: any) => void }) {
   return (
     <div className="p-6 space-y-6">
       {/* User Info Card */}
@@ -219,52 +344,6 @@ function ProfileTab({ user, onLogout, requestVIP, promoteToSuperCitizen, updateU
 
       {/* Actions */}
       <div className="border-t border-gray-200 pt-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h5 className="text-sm font-medium text-gray-600">Rol</h5>
-            <p className="text-sm text-gray-900">{user.role || 'Ciudadano'}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-sm text-gray-600">Reputación</p>
-            <p className="text-sm font-semibold">{user.reputation ?? 0}</p>
-          </div>
-        </div>
-
-        {/* Role actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-          {user.role !== 'vip' && (
-            <button
-              onClick={async () => {
-                if (!requestVIP) return;
-                await requestVIP();
-                // fetch the updated user from localStorage
-                const stored = localStorage.getItem('auth_user');
-                if (stored) updateUser(JSON.parse(stored));
-              }}
-              className="w-full bg-yellow-500 text-white py-2.5 px-4 rounded-lg hover:bg-yellow-600 transition-colors"
-            >
-              Solicitar VIP
-            </button>
-          )}
-
-          {user.role !== 'super_citizen' && (
-            <button
-              onClick={async () => {
-                if (!promoteToSuperCitizen) return;
-                const res = await promoteToSuperCitizen();
-                if (res.success) {
-                  const stored = localStorage.getItem('auth_user');
-                  if (stored) updateUser(JSON.parse(stored));
-                } else {
-                  alert(res.message);
-                }
-              }}
-              className="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-lg hover:bg-indigo-700 transition-colors"
-            >
-              Solicitar Superciudadano
-            </button>
-          )}
-        </div>
         <button
           onClick={onLogout}
           className="w-full bg-red-600 text-white py-2.5 px-4 rounded-lg hover:bg-red-700 transition-colors font-medium flex items-center justify-center"
@@ -387,6 +466,186 @@ function IneValidationTab({
             <i className="ph ph-identification-card mr-2"></i>
             Validar INE
           </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ZonesTab({ 
+  zones, 
+  onAddZone, 
+  onEditZone, 
+  onDeleteZone, 
+  onToggleZone 
+}: {
+  zones: Zone[];
+  onAddZone: () => void;
+  onEditZone: (zone: Zone) => void;
+  onDeleteZone: (zoneId: string) => void;
+  onToggleZone: (zoneId: string) => void;
+}) {
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString('es-MX', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  const getZoneStatusColor = (isActive: boolean) => {
+    return isActive 
+      ? 'bg-green-100 text-green-800 border-green-200'
+      : 'bg-gray-100 text-gray-600 border-gray-200';
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Header con botón agregar */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-xl font-semibold text-gray-900">Mis Zonas de Monitoreo</h3>
+          <p className="text-gray-600 text-sm mt-1">
+            Gestiona las áreas que quieres monitorear para recibir alertas y reportes.
+          </p>
+        </div>
+        <button
+          onClick={onAddZone}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+        >
+          <i className="ph ph-plus mr-2"></i>
+          Agregar Zona
+        </button>
+      </div>
+
+      {/* Lista de zonas */}
+      {zones.length === 0 ? (
+        <div className="text-center py-12">
+          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i className="ph ph-map-pin text-gray-400 text-2xl"></i>
+          </div>
+          <h4 className="text-lg font-medium text-gray-900 mb-2">No tienes zonas configuradas</h4>
+          <p className="text-gray-600 mb-6">
+            Agrega tu primera zona para comenzar a recibir alertas y reportes de áreas específicas.
+          </p>
+          <button
+            onClick={onAddZone}
+            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center mx-auto"
+          >
+            <i className="ph ph-plus mr-2"></i>
+            Agregar Primera Zona
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {zones.map((zone) => (
+            <div
+              key={zone.id}
+              className="bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow"
+            >
+              {/* Header de la zona */}
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex-1">
+                  <h4 className="text-lg font-semibold text-gray-900">{zone.name}</h4>
+                  <p className="text-sm text-gray-500">
+                    Creada el {formatDate(zone.createdAt)}
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getZoneStatusColor(zone.isActive)}`}>
+                    {zone.isActive ? 'Activa' : 'Inactiva'}
+                  </span>
+                  <div className="relative">
+                    <button className="p-1 text-gray-400 hover:text-gray-600 rounded">
+                      <i className="ph ph-dots-three-vertical"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Información de la zona */}
+              <div className="space-y-3 mb-4">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">Centro:</span>
+                  <span className="text-gray-900 font-mono text-xs">
+                    {zone.center.lat.toFixed(4)}, {zone.center.lng.toFixed(4)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">Radio:</span>
+                  <span className="text-gray-900">{zone.radiusKm} km</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">Alertas:</span>
+                  <span className={`font-semibold ${zone.alerts > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    {zone.alerts}
+                  </span>
+                </div>
+              </div>
+
+              {/* Indicador visual del estado */}
+              <div className="mb-4">
+                <div className="flex items-center space-x-2 text-xs text-gray-500">
+                  <div className={`w-2 h-2 rounded-full ${zone.isActive ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                  <span>
+                    {zone.isActive 
+                      ? 'Monitoreando eventos' 
+                      : 'Monitoreo pausado'
+                    }
+                  </span>
+                </div>
+              </div>
+
+              {/* Acciones */}
+              <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => onToggleZone(zone.id)}
+                    className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                      zone.isActive
+                        ? 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+                        : 'bg-green-100 text-green-700 hover:bg-green-200'
+                    }`}
+                  >
+                    {zone.isActive ? 'Pausar' : 'Activar'}
+                  </button>
+                  <button
+                    onClick={() => onEditZone(zone)}
+                    className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium hover:bg-blue-200 transition-colors"
+                  >
+                    Editar
+                  </button>
+                </div>
+                <button
+                  onClick={() => onDeleteZone(zone.id)}
+                  className="px-3 py-1 bg-red-100 text-red-700 rounded text-xs font-medium hover:bg-red-200 transition-colors"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Resumen de zonas */}
+      {zones.length > 0 && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+          <h5 className="font-semibold text-blue-900 mb-2">Resumen</h5>
+          <div className="grid grid-cols-3 gap-4 text-sm">
+            <div className="text-center">
+              <div className="text-lg font-bold text-blue-900">{zones.length}</div>
+              <div className="text-blue-700">Total zonas</div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-bold text-green-700">{zones.filter(z => z.isActive).length}</div>
+              <div className="text-blue-700">Activas</div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-bold text-red-700">{zones.reduce((sum, z) => sum + z.alerts, 0)}</div>
+              <div className="text-blue-700">Alertas totales</div>
+            </div>
+          </div>
         </div>
       )}
     </div>

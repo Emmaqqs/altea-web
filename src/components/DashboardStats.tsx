@@ -2,7 +2,6 @@
 
 import { useDashboardStats, useEventsByType } from '@/hooks/useData';
 import { useState, useCallback } from 'react';
-import ZoneSelector from './ZoneSelector';
 import PlansTab from './PlansTab';
 
 interface StatsCardProps {
@@ -325,9 +324,6 @@ export default function DashboardStats() {
     title: string;
     events: EventDetail[];
   } | null>(null);
-  // Temporal: marca de usuario premium. Reemplazar por lógica real de permisos.
-  const isPremium = true;
-  const [zoneOpen, setZoneOpen] = useState(false);
 
   const handleCardClick = useCallback(async (type: string, title: string) => {
     try {
@@ -393,15 +389,6 @@ export default function DashboardStats() {
           >
             {autoRefresh ? '🟢 Auto-actualización' : '⚪ Manual'}
           </button>
-          {isPremium && (
-            <button
-              onClick={() => setZoneOpen(true)}
-              className="text-sm px-3 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors"
-              title="Seleccionar zona (solo premium)"
-            >
-              Seleccionar Zona
-            </button>
-          )}
           {lastFetch && (
             <span className="text-xs text-slate-500">
               Actualizado: {lastFetch.toLocaleTimeString()}
@@ -542,17 +529,6 @@ export default function DashboardStats() {
           onEventClick={handleEventClick}
         />
       )}
-
-      {/* Zone selector modal (temporal, premium) */}
-      <ZoneSelector
-        isOpen={zoneOpen}
-        onClose={() => setZoneOpen(false)}
-        onZoneSave={(zone) => {
-          console.log('Zona guardada (temporal):', zone);
-          setZoneOpen(false);
-        }}
-        initialZone={null}
-      />
     </div>
   );
 }

@@ -26,8 +26,6 @@ interface AuthContextType extends AuthState {
   updateUser: (user: User) => void;
   clearError: () => void;
   checkAuthStatus: () => Promise<void>;
-  requestVIP: () => Promise<{ success: boolean; message: string }>; // request VIP subscription
-  promoteToSuperCitizen: () => Promise<{ success: boolean; message: string }>; // promote if criteria met
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -108,11 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         // For now, just validate locally stored data
         // TODO: Validate token with backend when available
-        // Ensure role default
-        if (!user.role) {
-          user.role = UserRole.Citizen;
-        }
-
+        
         dispatch({
           type: 'AUTH_SUCCESS',
           payload: { user, token },
@@ -180,10 +174,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (result.success && result.user && result.token) {
         // Store auth data
-        // default role
-        if (!result.user.role) {
-          result.user.role = UserRole.Citizen;
-        }
         localStorage.setItem('auth_token', result.token);
         localStorage.setItem('auth_user', JSON.stringify(result.user));
 
@@ -203,49 +193,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const message = 'Error de conexión. Intenta de nuevo.';
       dispatch({ type: 'AUTH_ERROR', payload: message });
       return { success: false, message };
-    }
-  };
-
-  const requestVIP = async () => {
-    // Mock implementation: mark subscription request pending
-    dispatch({ type: 'AUTH_START' });
-    try {
-      const user = state.user;
-      if (!user) throw new Error('Not authenticated');
-      // Simulate async check and approval workflow
-      await new Promise((r) => setTimeout(r, 800));
-      const updated: User = { ...user, subscription: { tier: 'vip', expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() }, role: UserRole.VIP };
-      localStorage.setItem('auth_user', JSON.stringify(updated));
-      dispatch({ type: 'UPDATE_USER', payload: updated });
-      dispatch({ type: 'AUTH_SUCCESS', payload: { user: updated, token: state.token ?? '' } });
-      return { success: true, message: 'VIP subscription activated (mock)' };
-    } catch (error: any) {
-      dispatch({ type: 'AUTH_ERROR', payload: error.message || 'Error al solicitar VIP' });
-      return { success: false, message: error?.message || 'Error' };
-    }
-  };
-
-  const promoteToSuperCitizen = async () => {
-    // Mock: validate promotion criteria (reputation/validationCount)
-    dispatch({ type: 'AUTH_START' });
-    try {
-      const user = state.user;
-      if (!user) throw new Error('Not authenticated');
-      // require at least 10 validations and reputation >= 80 (mock logic)
-      const validations = user.validationCount ?? 0;
-      const reputation = user.reputation ?? 0;
-      if (validations < 10 || reputation < 80) {
-        dispatch({ type: 'AUTH_ERROR', payload: 'No cumples los requisitos para Superciudadano' });
-        return { success: false, message: 'Requisitos no cumplidos' };
-      }
-      const updated: User = { ...user, role: UserRole.SuperCitizen };
-      localStorage.setItem('auth_user', JSON.stringify(updated));
-      dispatch({ type: 'UPDATE_USER', payload: updated });
-      dispatch({ type: 'AUTH_SUCCESS', payload: { user: updated, token: state.token ?? '' } });
-      return { success: true, message: 'Usuario promovido a Superciudadano (mock)' };
-    } catch (error: any) {
-      dispatch({ type: 'AUTH_ERROR', payload: error.message || 'Error al promover usuario' });
-      return { success: false, message: error?.message || 'Error' };
     }
   };
 
@@ -272,8 +219,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updateUser,
     clearError,
     checkAuthStatus,
-    requestVIP,
-    promoteToSuperCitizen,
   };
 
   return (
