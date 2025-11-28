@@ -232,8 +232,29 @@ export interface IneValidationResult {
   };
 }
 
-<<<<<<< HEAD
-// User Authentication and Profile Types
+// =============================================
+// AQUÍ ESTABA EL CONFLICTO - VERSIÓN CORREGIDA
+// =============================================
+
+// 1. Tipos para nodos LoRa (Solo una vez)
+export interface LoRaNode {
+  id: string;
+  position: [number, number]; // [lat, lng]
+  status: 'online' | 'offline' | 'maintenance';
+  lastSeen: string; // ISO string
+  batteryLevel: number; // porcentaje 0-100
+  sensors: SensorConfig[]; // sensores asociados al nodo
+  config: {
+    threshold: number; // umbral para alertas
+    interval: number; // intervalo de transmisión en minutos
+  };
+}
+
+export interface LoRaNodeWithDistance extends LoRaNode {
+  distance?: number; // distancia en kilómetros desde la ubicación del usuario
+}
+
+// 2. Tipos de Autenticación y Usuario (Restaurados)
 export interface User {
   id: string;
   firstName: string;
@@ -323,23 +344,4 @@ export enum UserRole {
   SuperCitizen = 'super_citizen',
   Provider = 'provider',
   Enterprise = 'enterprise',
-=======
-// Tipos para nodos LoRa
-export interface LoRaNode {
-  id: string;
-  position: [number, number]; // [lat, lng]
-  status: 'online' | 'offline' | 'maintenance';
-  lastSeen: string; // ISO string
-  batteryLevel: number; // porcentaje 0-100
-  sensors: SensorConfig[]; // sensores asociados al nodo
-  config: {
-    threshold: number; // umbral para alertas
-    interval: number; // intervalo de transmisión en minutos
-  };
-}
-
-// Tipo extendido para nodos LoRa con distancia calculada
-export interface LoRaNodeWithDistance extends LoRaNode {
-  distance?: number; // distancia en kilómetros desde la ubicación del usuario
->>>>>>> feature/nodosLora
 }
