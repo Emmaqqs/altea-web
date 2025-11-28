@@ -290,8 +290,8 @@ export function useEventsByType() {
         title: 'Bache en Av. Insurgentes',
         location: 'Av. Insurgentes Sur 1234, Col. Del Valle',
         timestamp: 'Hace 2 horas',
-        severity: 'medium',
-        status: 'active',
+        severity: 'medium' as 'medium',
+        status: 'active' as 'active',
         coordinates: [19.4326, -99.1332] as [number, number],
         description: 'Bache de gran tamaño en carril derecho'
       },
@@ -301,8 +301,8 @@ export function useEventsByType() {
         title: 'Sensor de Inundación Activado',
         location: 'Río Churubusco y Eje 3 Sur',
         timestamp: 'Hace 45 minutos',
-        severity: 'high',
-        status: 'active',
+        severity: 'high' as 'high',
+        status: 'active' as 'active',
         coordinates: [19.4284, -99.1276] as [number, number],
         description: 'Nivel de agua superior al normal'
       }
@@ -314,8 +314,8 @@ export function useEventsByType() {
         title: 'Alerta de Calidad del Aire',
         location: 'Zona Centro, CDMX',
         timestamp: 'Hace 1 hora',
-        severity: 'high',
-        status: 'active',
+        severity: 'high' as 'high',
+        status: 'active' as 'active',
         coordinates: [19.4326, -99.1332] as [number, number],
         description: 'Índice de calidad del aire: 151 (No saludable)'
       }
@@ -327,8 +327,8 @@ export function useEventsByType() {
         title: 'Ofrezco transporte zona sur',
         location: 'Coyoacán, CDMX',
         timestamp: 'Hace 3 horas',
-        severity: 'low',
-        status: 'active',
+        severity: 'low' as 'low',
+        status: 'active' as 'active',
         coordinates: [19.4400, -99.1400] as [number, number],
         description: 'Disponible hasta las 8 PM'
       }
@@ -340,8 +340,8 @@ export function useEventsByType() {
         title: 'Sensor Nodo-001 Online',
         location: 'Parque México, Roma Norte',
         timestamp: 'Conectado',
-        severity: 'low',
-        status: 'active',
+        severity: 'low' as 'low',
+        status: 'active' as 'active',
         coordinates: [19.4150, -99.1620] as [number, number],
         description: 'Funcionando correctamente'
       }
@@ -353,8 +353,8 @@ export function useEventsByType() {
         title: 'Árbol caído removido',
         location: 'Parque Hundido, Col. Acacias',
         timestamp: 'Resuelto hace 2 horas',
-        severity: 'medium',
-        status: 'resolved',
+        severity: 'medium' as 'medium',
+        status: 'resolved' as 'resolved',
         coordinates: [19.3700, -99.1800] as [number, number],
         description: 'Árbol removido por servicios públicos'
       }
