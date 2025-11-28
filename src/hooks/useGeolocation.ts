@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getLocationByIP, ipLocationToUserLocation } from '@/services/ipLocation';
 
 interface UserLocation {
@@ -429,6 +429,9 @@ export function useCurrentLocation() {
     }
   }, [getLocationWithFallback]);
 
+  // Calcular hasLocation de manera reactiva
+  const hasLocation = useMemo(() => !!location, [location]);
+
   return {
     location,
     loading,
@@ -437,6 +440,6 @@ export function useCurrentLocation() {
     requestLocation: requestLocationWithFallback,
     setManualLocation,
     reset,
-    hasLocation: !!location
+    hasLocation
   };
 }
