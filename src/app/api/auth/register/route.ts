@@ -21,7 +21,7 @@ let mockUsers: User[] = [
 
 // Mock password storage - In production, use proper password hashing
 const mockPasswords: Record<string, string> = {
-  '1': 'demo-password'
+  '1': 'password123'
 };
 
 // Pre-verified demo number

@@ -158,7 +158,7 @@ let mockPendingReports: CitizenReport[] = [
     priority: 'high',
     verificationCount: 0,
     reportedBy: '+52 55 **** 1234',
-    contactInfo: 'WhatsApp: +52 555 000 0000',
+    contactInfo: 'WhatsApp: +52 55 0000 0000',
     images: ['IMG_2025.jpg']
   },
   {
@@ -174,7 +174,7 @@ let mockPendingReports: CitizenReport[] = [
     priority: 'high',
     verificationCount: 0,
     reportedBy: '+52 55 **** 9876',
-    contactInfo: 'WhatsApp: +52 555 000 0000'
+    contactInfo: 'WhatsApp: +52 55 0000 0000'
   },
   {
     id: 'pending-003',
@@ -189,7 +189,7 @@ let mockPendingReports: CitizenReport[] = [
     priority: 'high',
     verificationCount: 0,
     reportedBy: '+52 55 **** 7890',
-    contactInfo: 'WhatsApp: +52 555 000 0000'
+    contactInfo: 'WhatsApp: +52 55 0000 0000'
   },
   {
     id: 'pending-004',
@@ -204,7 +204,7 @@ let mockPendingReports: CitizenReport[] = [
     priority: 'urgent',
     verificationCount: 0,
     reportedBy: '+52 55 **** 4567',
-    contactInfo: 'WhatsApp: +52 555 000 0000'
+    contactInfo: 'WhatsApp: +52 55 0000 0000'
   },
   {
     id: 'pending-015',
@@ -219,7 +219,7 @@ let mockPendingReports: CitizenReport[] = [
     priority: 'urgent',
     verificationCount: 0,
     reportedBy: '+52 55 **** 4567',
-    contactInfo: 'WhatsApp: +52 555 000 0000'
+    contactInfo: 'WhatsApp: +52 55 0000 0000'
   },
   {
     id: 'pending-005',
@@ -234,7 +234,7 @@ let mockPendingReports: CitizenReport[] = [
     priority: 'low',
     verificationCount: 0,
     reportedBy: '+52 55 **** 5555',
-    contactInfo: 'WhatsApp: +52 555 000 0000'
+    contactInfo: 'WhatsApp: +52 55 0000 0000'
   }
 ];
 

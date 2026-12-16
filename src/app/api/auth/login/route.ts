@@ -20,7 +20,7 @@ const mockUsers: User[] = [
 
 // Mock password storage - In production, use proper password hashing
 const mockPasswords: Record<string, string> = {
-  '1': 'demo-password' // userId: password
+  '1': 'password123' // userId: password
 };
 
 // Generate JWT token (mock implementation)

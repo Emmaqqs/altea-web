@@ -311,7 +311,7 @@ export default function SimpleAuthModal({ isOpen, onClose }: AuthModalProps) {
                   disabled={isLoading}
                 />
                 <p className="text-xs text-slate-500 mt-1">
-                  Usa: 5550000000 / demo-password para demo
+                  Usa: 5550000000 / password123 para demo
                 </p>
               </div>
               

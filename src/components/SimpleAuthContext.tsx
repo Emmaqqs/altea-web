@@ -36,7 +36,7 @@ const mockUsers: User[] = [
 ];
 
 const mockPasswords: Record<string, string> = {
-  '5550000000': 'demo-password'
+  '5550000000': 'password123'
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
